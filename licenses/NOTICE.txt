@@ -1,0 +1,19 @@
+PagesX 0.2.0 beta
+The open source components below retain their respective licenses.
+• python-pages, MIT, copyright (c) 2026 Yuki Tamura.
+  https://github.com/isoparametric/python-pages/tree/21a19f4b9f3db9fcfa1d5443add84f13d0f13710
+  Includes template and library. Local changes in pages.py, snappy.py and tables.py
+  enable in-memory archives and resource limits.
+• Qt, PySide6 Essentials and Shiboken 6.8.3, The Qt Company and contributors.
+  Dynamic libraries under GNU LGPL version 3. See LGPL-3.0.txt and GPL-3.0.txt.
+  Source of the unmodified Qt libraries and bindings:
+  https://download.qt.io/archive/qt/6.8/6.8.3/submodules/
+  https://code.qt.io/cgit/pyside/pyside-setup.git/tree/?h=v6.8.3
+  You may replace the shared libraries with compatible modified versions,
+  and debug such modifications. For a rebuild use the Python sources in
+  the PagesX source distribution and install your replacement bindings.
+• Python 3.12 and its included dependencies. Linux runtime from
+  https://github.com/astral-sh/python-build-standalone/releases/tag/20261215
+• python-docx, lxml, typing_extensions and defusedxml. See attached license files.
+• Windows packaging uses PyInstaller with its bootloader exception.
+This application is independent of Apple Inc.

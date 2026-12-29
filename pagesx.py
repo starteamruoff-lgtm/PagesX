@@ -1,0 +1,818 @@
+# Python · pagesx.py · PySide6 / Python 3.11+ · Windows / Linux
+import sys, csv, io, re, traceback
+from pathlib import Path
+from ui import *
+from engine import Book, ANCHOR
+
+DEMO = ROOT / "Iceland.pages"
+
+
+class Header(QFrame):
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self.window().windowHandle().startSystemMove()
+
+    def mouseDoubleClickEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self.window().maximize()
+
+
+from theme import Appearance
+
+
+class Reader(Appearance, QMainWindow):
+    def __init__(self, path=None, testing=False):
+        super().__init__()
+        from document import Paper
+
+        self.testing = testing
+        self.settings = QSettings("PagesX", "PagesX")
+        self.recent = [] if testing else self.settings.value("recent", [], type=list)
+        self.book = Book()
+        self.title = "PagesX"
+        self.setWindowIcon(QIcon(str(ROOT / "icon.png")))
+        self.setWindowFlags(
+            Qt.Window
+            | Qt.FramelessWindowHint
+            | Qt.WindowSystemMenuHint
+            | Qt.WindowMinMaxButtonsHint
+        )
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setMinimumSize(820, 615)
+        geom = QApplication.primaryScreen().availableGeometry()
+        self.resize(min(1180, geom.width() - 48), min(845, geom.height() - 52))
+        self.setAcceptDrops(True)
+        shell, row = box(False, (11, 11, 11, 11), 10, "shell")
+        self.setCentralWidget(shell)
+        self.side, side = box(True, (13, 0, 13, 10), 0, "side")
+        self.side.setFixedWidth(232)
+        row.addWidget(self.side)
+        lights = Header()
+        lights.setFixedHeight(43)
+        l = QHBoxLayout(lights)
+        l.setContentsMargins(7, 0, 0, 0)
+        l.setSpacing(8)
+        for color, title, cb, sign in [
+            ("#ff6059", "Закрыть", self.close, "×"),
+            ("#ffbd44", "Свернуть", self.showMinimized, "−"),
+            ("#2ac840", "Развернуть", self.maximize, "+"),
+        ]:
+            b = button("", sign, cb, title)
+            b.setFixedSize(13, 13)
+            b.setStyleSheet(
+                "QPushButton{padding:0;border-radius:6px;color:transparent;font-size:11px;font-weight:bold;background:"
+                + color
+                + ";border:1px solid rgba(0,0,0,18)}QPushButton:hover{color:#663333}"
+            )
+            l.addWidget(b)
+        l.addStretch()
+        self.lights = lights
+        self.side_layout = side
+        side.addWidget(lights)
+        w, l = box(False, (6, 3, 4, 0), 10)
+        logo = QLabel()
+        logo.setPixmap(
+            QPixmap(str(ROOT / "icon.png")).scaled(
+                38, 38, Qt.KeepAspectRatio, Qt.SmoothTransformation
+            )
+        )
+        l.addWidget(logo)
+        l.addWidget(label("PagesX", "brand"))
+        l.addStretch()
+        l.addWidget(
+            button(
+                "plus", "", lambda: self.open(None), "Новый документ   Ctrl+N", "soft"
+            )
+        )
+        side.addWidget(w)
+        side.addSpacing(18)
+        op = button(
+            "folder",
+            "  Открыть файл",
+            self.choose,
+            "Открыть файл   Ctrl+O",
+            "primary",
+            "white",
+        )
+        op.setFixedHeight(38)
+        side.addWidget(op)
+        side.addSpacing(21)
+        side.addWidget(label("Документ", "section"))
+        side.addSpacing(7)
+        self.nav = []
+        for i, (key, name) in enumerate(
+            [
+                ("paper", "Редактор"),
+                ("preview", "Оригинал"),
+                ("gallery", "Изображения"),
+                ("table", "Таблицы"),
+            ]
+        ):
+            b = button(key, "  " + name, lambda i=i: self.select(i), name, "nav", BLUE)
+            b.setFixedHeight(37)
+            b.setCheckable(True)
+            side.addWidget(b)
+            side.addSpacing(3)
+            self.nav.append(b)
+        side.addSpacing(15)
+        side.addWidget(line())
+        side.addSpacing(13)
+        w, l = box()
+        l.addWidget(label("Недавние", "section"))
+        l.addStretch()
+        self.clear_recent = button(
+            "clear", "", self.forget, "Очистить список недавних файлов"
+        )
+        l.addWidget(self.clear_recent)
+        side.addWidget(w)
+        w, self.history = box(True)
+        side.addWidget(w)
+        side.addStretch()
+        self.theme_bar(side)
+        side.addSpacing(12)
+        w, l = box(False, (7, 0, 0, 0), 7)
+        self.shield = shield = QLabel()
+        shield.setPixmap(icon("shield", "#4571c7").pixmap(17, 17))
+        l.addWidget(shield)
+        l.addWidget(label("Локальный режим", "small"))
+        l.addStretch()
+        l.addWidget(button("info", "", self.info, "О PagesX"))
+        side.addWidget(w)
+        right, column = box(True)
+        row.addWidget(right, 1)
+        header = Header()
+        header.setFixedHeight(47)
+        self.header_layout = bar = QHBoxLayout(header)
+        bar.setContentsMargins(11, 0, 8, 0)
+        bar.setSpacing(6)
+        bar.addWidget(button("panel", "", self.toggle, "Боковая панель   Ctrl+\\"))
+        bar.addSpacing(4)
+        bar.addWidget(line(True))
+        bar.addSpacing(6)
+        self.name = label("", "name")
+        self.name.setMinimumWidth(60)
+        self.name.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        bar.addWidget(self.name, 1)
+        actionbar, actions = box(False, (5, 4, 4, 4), 4, "actionbar")
+        self.search = button("search", "", self.find, "Найти   Ctrl+F")
+        actions.addWidget(self.search)
+        actions.addWidget(
+            button(
+                "save",
+                "",
+                lambda: self.save("pages"),
+                "Сохранить копию .pages   Ctrl+S",
+            )
+        )
+        actions.addWidget(self.sheet_color)
+        actions.addSpacing(2)
+        self.export_button = button(
+            "export", " Экспорт", self.menu, "Экспорт документа", "soft", BLUE
+        )
+        actions.addWidget(self.export_button)
+        bar.addWidget(actionbar)
+        column.addWidget(header)
+        column.addSpacing(5)
+        self.toolbar, tools = box(False, (12, 0, 16, 0), 3, "tools")
+        self.toolbar.setFixedHeight(44)
+        self.paper = Paper()
+        self.undo = button("undo", "", self.paper.undo, "Отменить   Ctrl+Z")
+        self.redo = button("redo", "", self.paper.redo, "Повторить   Ctrl+Y")
+        tools.addWidget(self.undo)
+        tools.addWidget(self.redo)
+        tools.addSpacing(9)
+        tools.addWidget(line(True))
+        tools.addSpacing(9)
+        self.sizebox = QComboBox()
+        self.sizebox.setFixedSize(70, 29)
+        self.sizebox.addItems(
+            [
+                str(x) + " пт"
+                for x in [
+                    8,
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    16,
+                    18,
+                    20,
+                    22,
+                    24,
+                    28,
+                    30,
+                    32,
+                    36,
+                    40,
+                    44,
+                    48,
+                    54,
+                    60,
+                    72,
+                ]
+            ]
+        )
+        self.sizebox.textActivated.connect(
+            lambda s: self.format("size", float(s.split()[0]))
+        )
+        tools.addWidget(self.sizebox)
+        tools.addSpacing(6)
+        self.typ = []
+        for x, key, name, css in [
+            ("B", "b", "Полужирный   Ctrl+B", "font-weight:700"),
+            ("I", "i", "Курсив   Ctrl+I", "font-style:italic;font-family:Georgia"),
+            ("U", "u", "Подчёркнутый   Ctrl+U", "text-decoration:underline"),
+        ]:
+            b = button("", x, lambda key=key: self.format(key), name, "type")
+            b.setFixedSize(30, 30)
+            b.setStyleSheet("QPushButton{" + css + "}")
+            b.setCheckable(True)
+            tools.addWidget(b)
+            self.typ.append(b)
+        tools.addWidget(
+            button("color", "", lambda: self.format("color"), "Цвет текста")
+        )
+        tools.addStretch()
+        self.mode = label("", "small")
+        tools.addWidget(self.mode)
+        self.mode.setMaximumWidth(212)
+        column.addWidget(self.toolbar)
+        column.addSpacing(5)
+        self.finder, fl = box(False, (18, 6, 18, 6), 4)
+        fl.addStretch()
+        self.query = QLineEdit()
+        self.query.setFixedWidth(260)
+        self.query.setPlaceholderText("Найти в документе")
+        self.query.returnPressed.connect(self.next_match)
+        self.query.textChanged.connect(lambda _: self.query.setStyleSheet(""))
+        fl.addWidget(self.query)
+        for key, cb, tip in [
+            ("up", lambda: self.next_match(True), "Назад"),
+            ("down", self.next_match, "Вперёд"),
+            ("close", self.hide_find, "Закрыть"),
+        ]:
+            fl.addWidget(button(key, "", cb, tip))
+        column.addWidget(self.finder)
+        self.finder.hide()
+        self.stack = QStackedWidget()
+        column.addWidget(self.stack, 1)
+        self.scroll = scroller(self.paper)
+        self.stack.addWidget(self.scroll)
+        shadow(self.paper)
+        for _ in range(3):
+            self.stack.addWidget(QWidget())
+        foot, fl = box(False, (18, 0, 6, 0), 10, "foot")
+        foot.setFixedHeight(35)
+        self.count = label("", "small")
+        fl.addWidget(self.count)
+        fl.addStretch()
+        self.status = label("", "small")
+        fl.addWidget(self.status)
+        grip = QSizeGrip(self)
+        fl.addWidget(grip, 0, Qt.AlignBottom)
+        column.addWidget(foot)
+        self.paper.textChanged.connect(self.update_status)
+        self.paper.currentCharFormatChanged.connect(self.sync)
+        self.paper.cursorPositionChanged.connect(self.visible_cursor)
+        self.paper.undoAvailable.connect(self.undo.setEnabled)
+        self.paper.redoAvailable.connect(self.redo.setEnabled)
+        self.paper.document().modificationChanged.connect(self.update_status)
+        for keys, cb in [
+            ("Ctrl+N", lambda: self.open(None)),
+            ("Ctrl+O", self.choose),
+            ("Ctrl+S", lambda: self.save("pages")),
+            ("Ctrl+Shift+S", self.menu),
+            ("Ctrl+F", self.find),
+            ("Ctrl+\\", self.toggle),
+            ("Escape", self.hide_find),
+            ("Ctrl+B", lambda: self.format("b")),
+            ("Ctrl+I", lambda: self.format("i")),
+            ("Ctrl+U", lambda: self.format("u")),
+            ("Ctrl+W", self.close),
+        ]:
+            QShortcut(QKeySequence(keys), self, activated=cb)
+        self.set_theme(
+            "auto" if self.testing else self.settings.value("appearance", "auto"), False
+        )
+        self.paper.document().setModified(False)
+        if not self.open(path or DEMO):
+            self.open(None)
+
+    def maximize(self):
+        if self.isMaximized():
+            self.showNormal()
+        else:
+            self.showMaximized()
+
+    def toggle(self):
+        show = self.side.isHidden()
+        target = self.side_layout if show else self.header_layout
+        self.lights.setFixedWidth(168 if show else 79)
+        target.insertWidget(0, self.lights)
+        self.side.setVisible(show)
+        self.lights.show()
+
+    def info(self):
+        QMessageBox.information(
+            self,
+            "PagesX 0.2.0",
+            "PagesX   •   0.2.0 beta\n\nДокументы обрабатываются на этом компьютере. Перетащите файл .pages в окно или нажмите Ctrl+O.\n\nCtrl+S сохраняет отдельную копию. Сложная вёрстка, формулы и шрифты могут отличаться. «Оригинал» показывает встроенную миниатюру, если она есть.\n\nPySide6 / Qt 6.8.3 (LGPLv3), python-pages (MIT, Yuki Tamura), python-docx. Лицензии включены в комплект.",
+        )
+
+    def sync(self, fmt):
+        for w, val in zip(
+            self.typ, [fmt.fontWeight() >= 600, fmt.fontItalic(), fmt.fontUnderline()]
+        ):
+            w.setChecked(val)
+        v = int(round(fmt.fontPointSize() or 12))
+        s = str(v) + " пт"
+        if self.sizebox.findText(s) == -1:
+            self.sizebox.addItem(s)
+        self.sizebox.setCurrentText(s)
+
+    def format(self, kind, value=None):
+        if self.stack.currentIndex() != 0:
+            return
+        from document import DIRTY
+
+        c = self.paper.textCursor()
+        if ANCHOR in c.selectedText():
+            self.status.setText("Выделите только текст")
+            self.sync(c.charFormat())
+            return
+        f = QTextCharFormat()
+        cur = c.charFormat()
+        if kind == "size":
+            f.setFontPointSize(value)
+        if kind == "b":
+            f.setFontWeight(QFont.Normal if cur.fontWeight() >= 600 else QFont.Bold)
+        if kind == "i":
+            f.setFontItalic(not cur.fontItalic())
+        if kind == "u":
+            f.setFontUnderline(not cur.fontUnderline())
+        if kind == "color":
+            color = QColorDialog.getColor(cur.foreground().color(), self, "Цвет текста")
+            if not color.isValid():
+                return
+            f.setForeground(color)
+        f.setProperty(DIRTY, True)
+        self.paper.mergeCurrentCharFormat(f)
+        self.paper.setFocus()
+        self.sync(self.paper.currentCharFormat())
+
+    def visible_cursor(self):
+        if self.paper.loading or self.stack.currentIndex() != 0:
+            return
+        r = self.paper.cursorRect()
+        self.scroll.ensureVisible(
+            r.x() + self.paper.x(), r.y() + self.paper.y(), 20, 55
+        )
+
+    def find(self):
+        self.select(0)
+        self.finder.show()
+        self.query.setFocus()
+        self.query.selectAll()
+
+    def hide_find(self):
+        self.finder.hide()
+        if self.stack.currentIndex() == 0:
+            self.paper.setFocus()
+
+    def next_match(self, back=False):
+        s = self.query.text()
+        if not s:
+            return
+        doc = self.paper.document()
+        flags = QTextDocument.FindBackward if back else QTextDocument.FindFlags()
+        c = doc.find(s, self.paper.textCursor(), flags)
+        if c.isNull():
+            c = doc.find(s, doc.characterCount() - 1 if back else 0, flags)
+        if c.isNull():
+            self.query.setStyleSheet("border:1px solid #ee625b")
+        else:
+            self.paper.setTextCursor(c)
+            self.visible_cursor()
+
+    def refresh_history(self):
+        while self.history.count():
+            self.history.takeAt(0).widget().deleteLater()
+        self.clear_recent.setVisible(bool(self.recent))
+        for p in [Path(x) for x in self.recent[:3]] + [DEMO]:
+            title = "Исландия.pages" if p == DEMO else p.name
+            title = self.fontMetrics().elidedText(title, Qt.ElideMiddle, 145)
+            b = button(
+                "paper",
+                "  " + title,
+                lambda p=p: self.open(p),
+                str(p) if p != DEMO else "Открыть пример",
+                "item",
+                "#6d81ad",
+            )
+            self.history.addWidget(b)
+            b.setFixedHeight(29)
+
+    def remember(self, p):
+        if self.testing or not p or p == DEMO:
+            return
+        self.recent = [str(p)] + [v for v in self.recent if v != str(p)][:2]
+        self.settings.setValue("recent", self.recent)
+
+    def forget(self):
+        self.recent = []
+        if not self.testing:
+            self.settings.remove("recent")
+        self.refresh_history()
+
+    def update_status(self, *_):
+        if self.paper.loading:
+            return
+        s = self.paper.toPlainText().replace(ANCHOR, "")
+        words = len(re.findall(r"[\w]+(?:[-’][\w]+)*", s))
+        self.count.setText(f"Слов {words}    ·    Знаков {len(s)}")
+        dirty = self.paper.document().isModified()
+        self.status.setText(
+            "Есть изменения"
+            if dirty
+            else (
+                "Документ-пример"
+                if self.book.path == DEMO
+                else "Копия в памяти"
+                if not self.book.path
+                else "Открыто локально"
+            )
+        )
+        self.name.setText(
+            self.fontMetrics().elidedText(
+                self.title + ("   •" if dirty else ""),
+                Qt.ElideMiddle,
+                max(180, self.width() - 610),
+            )
+        )
+        self.setWindowTitle(self.title + " — PagesX 0.2.0")
+
+    def can_leave(self):
+        if not self.paper.document().isModified():
+            return True
+        m = QMessageBox(self)
+        m.setWindowTitle("PagesX")
+        m.setText("Сохранить изменения в отдельной копии?")
+        save = m.addButton("Сохранить", QMessageBox.AcceptRole)
+        discard = m.addButton("Не сохранять", QMessageBox.DestructiveRole)
+        back = m.addButton("Отмена", QMessageBox.RejectRole)
+        m.setDefaultButton(save)
+        m.setEscapeButton(back)
+        m.exec()
+        return m.clickedButton() == discard or (
+            m.clickedButton() == save and self.save("pages")
+        )
+
+    def choose(self):
+        fn = QFileDialog.getOpenFileName(
+            self, "Открыть документ", "", "Документы (*.pages *.PAGES *.txt)"
+        )[0]
+        if fn:
+            self.open(Path(fn))
+
+    def error(self, e):
+        if self.testing:
+            raise e
+        m = QMessageBox(self)
+        m.setWindowTitle("PagesX")
+        m.setIcon(QMessageBox.Warning)
+        m.setText("Не удалось завершить операцию")
+        m.setInformativeText(str(e)[:320])
+        m.setDetailedText(traceback.format_exc())
+        m.exec()
+
+    def open(self, path):
+        if not self.can_leave():
+            return False
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            b = Book(path).read()
+            if len(b.text) > 1500000:
+                raise ValueError("Документ превышает лимит в 1,5 млн знаков.")
+            self.title = (
+                "Исландия.pages"
+                if path == DEMO
+                else path.name
+                if path
+                else "Без названия"
+            )
+            self.paper.fill(b)
+            self.book = b
+            self.remember(path)
+            self.refresh_history()
+            self.mode.setText(
+                b.note
+                or (
+                    "Apple Pages"
+                    if path and path.suffix.lower() == ".pages"
+                    else "Текстовый документ"
+                )
+            )
+            self.mode.setToolTip(self.mode.text())
+            self.nav[2].setText(
+                "  Изображения" + (f"  ·  {len(b.media)}" if b.media else "")
+            )
+            self.nav[3].setText(
+                "  Таблицы" + (f"  ·  {len(b.tables)}" if b.tables else "")
+            )
+            self.select(0)
+            self.retint()
+            self.hide_find()
+            self.sync(self.paper.currentCharFormat())
+            self.update_status()
+            self.scroll.verticalScrollBar().setValue(0)
+            self.undo.setEnabled(False)
+            self.redo.setEnabled(False)
+            return True
+        except Exception as e:
+            self.error(e)
+            return False
+        finally:
+            QApplication.restoreOverrideCursor()
+
+    def select(self, i):
+        for idx, b in enumerate(self.nav):
+            b.setChecked(idx == i)
+        self.toolbar.setVisible(i == 0)
+        if i == 0:
+            self.stack.setCurrentIndex(0)
+            return
+        self.finder.hide()
+        w, l = box(True, spacing=15)
+        w.setFixedWidth(700)
+        l.addWidget(label(["", "Оригинал", "Изображения", "Таблицы"][i], "heading"))
+        book = self.book
+        if i == 1:
+            im = QPixmap()
+            im.loadFromData(book.preview)
+            if im.isNull():
+                l.addWidget(label("В файле нет встроенной миниатюры.", "hint"))
+            else:
+                l.addWidget(
+                    label(
+                        "Встроенное превью из файла. Правки редактора здесь не отображаются.",
+                        "hint",
+                    )
+                )
+                pic = QLabel()
+                pic.setPixmap(im.scaledToWidth(698, Qt.SmoothTransformation))
+                l.addWidget(pic)
+                shadow(pic)
+        elif i == 2:
+            if not book.media:
+                l.addWidget(label("В документе нет доступных изображений.", "hint"))
+            for name, data in book.media.items():
+                card, c = box(False, (16, 14, 16, 14), 14, "card")
+                im = QImage.fromData(data)
+                pic = QLabel()
+                pic.setFixedSize(152, 92)
+                pic.setAlignment(Qt.AlignCenter)
+                if not im.isNull():
+                    pic.setPixmap(
+                        QPixmap.fromImage(
+                            im.scaled(
+                                152, 92, Qt.KeepAspectRatio, Qt.SmoothTransformation
+                            )
+                        )
+                    )
+                else:
+                    pic.setText("Нет миниатюры")
+                c.addWidget(pic)
+                meta, v = box(True, spacing=7)
+                v.addWidget(
+                    label(
+                        self.fontMetrics().elidedText(name, Qt.ElideMiddle, 325), "name"
+                    )
+                )
+                v.addWidget(
+                    label(
+                        f"{im.width()} × {im.height()}   ·   {len(data) / 1024:.1f} КБ",
+                        "small",
+                    )
+                )
+                c.addWidget(meta, 1)
+                c.addWidget(
+                    button(
+                        "save",
+                        " Извлечь",
+                        lambda n=name, d=data: self.extract(n, d),
+                        name,
+                        "soft",
+                        BLUE,
+                    )
+                )
+                l.addWidget(card)
+        else:
+            if not book.tables:
+                l.addWidget(label("В документе нет доступных таблиц.", "hint"))
+            for j, data in enumerate(book.tables):
+                if not data:
+                    continue
+                head, h = box()
+                h.addWidget(label(f"Таблица {j + 1}", "name"))
+                h.addStretch()
+                h.addWidget(
+                    button(
+                        "save",
+                        " CSV",
+                        lambda d=data, n=j: self.save_csv(d, n),
+                        "Экспорт CSV",
+                        "soft",
+                        BLUE,
+                    )
+                )
+                l.addWidget(head)
+                t = QTableWidget(len(data), len(data[0]))
+                t.setAlternatingRowColors(True)
+                t.setEditTriggers(QAbstractItemView.NoEditTriggers)
+                for r, row in enumerate(data):
+                    for c, val in enumerate(row):
+                        t.setItem(r, c, QTableWidgetItem(val))
+                t.horizontalHeader().setSectionResizeMode(
+                    QHeaderView.Stretch if len(data[0]) < 6 else QHeaderView.Interactive
+                )
+                t.resizeRowsToContents()
+                t.setFixedHeight(min(440, t.verticalHeader().length() + 54))
+                l.addWidget(t)
+        old = self.stack.widget(i)
+        self.stack.removeWidget(old)
+        old.deleteLater()
+        sc = scroller(w)
+        self.stack.insertWidget(i, sc)
+        self.stack.setCurrentIndex(i)
+        self.retint()
+
+    def menu(self):
+        m = QMenu(self)
+        for k, title in [
+            ("pages", "Копия Apple Pages"),
+            ("pdf", "PDF"),
+            ("docx", "Word"),
+            ("html", "Веб-страница"),
+            ("txt", "Простой текст"),
+        ]:
+            m.addAction(f"{title}  (.{k})", lambda checked=False, k=k: self.save(k))
+        m.exec(self.export_button.mapToGlobal(QPoint(0, 36)))
+        m.deleteLater()
+
+    def save_csv(self, rows, n):
+        out = io.StringIO()
+        csv.writer(out, delimiter=";").writerows(
+            [
+                [
+                    ("'" + s if s.lstrip().startswith(("=", "+", "-", "@")) else s)
+                    for s in row
+                ]
+                for row in rows
+            ]
+        )
+        self.extract("Table-" + str(n + 1) + ".csv", out.getvalue().encode("utf-8-sig"))
+
+    def extract(self, name, data):
+        title = re.sub(r"[^\w.() -]", "_", name).strip(". ") or "Image.png"
+        out = QFileDialog.getSaveFileName(
+            self, "Извлечь файл", str(Path.home() / title)
+        )[0]
+        if not out:
+            return
+        try:
+            self.write(Path(out), data)
+        except Exception as e:
+            self.error(e)
+
+    def write(self, path, data):
+        if self.book.path and (
+            path.resolve() == self.book.path.resolve()
+            or (path.exists() and path.samefile(self.book.path))
+        ):
+            raise ValueError(
+                "Выберите другое имя. Исходный документ защищён от перезаписи."
+            )
+        f = QSaveFile(str(path))
+        if (
+            not f.open(QIODevice.WriteOnly)
+            or f.write(data) != len(data)
+            or not f.commit()
+        ):
+            raise OSError(f.errorString())
+        self.status.setText(
+            "Сохранено  ·  "
+            + self.fontMetrics().elidedText(path.name, Qt.ElideMiddle, 220)
+        )
+
+    def save(self, kind):
+        if kind == "pages" and self.book.note:
+            if (
+                QMessageBox.question(
+                    self,
+                    "Проверка экспорта",
+                    "Импорт выполнен с ограничениями. Сложные объекты и оформление могут отличаться. Создать копию?",
+                )
+                != QMessageBox.Yes
+            ):
+                return False
+        base = (
+            self.book.path.parent
+            if self.book.path and self.book.path != DEMO
+            else Path(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
+        )
+        guess = base / (Path(self.title).stem + " — копия." + kind)
+        dialog = QFileDialog(
+            self, "Сохранить копию", str(base), f"{kind.upper()} (*.{kind})"
+        )
+        dialog.setAcceptMode(QFileDialog.AcceptSave)
+        dialog.setDefaultSuffix(kind)
+        dialog.selectFile(guess.name)
+        if not dialog.exec():
+            return False
+        path = Path(dialog.selectedFiles()[0])
+        if path.suffix.lower() != "." + kind:
+            QMessageBox.warning(
+                self, "PagesX", "Проверьте расширение файла. Ожидается ." + kind
+            )
+            return False
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            data = self.paper.export(kind)
+            self.write(path, data)
+            if kind == "pages":
+                self.paper.document().setModified(False)
+                self.status.setText("Копия сохранена")
+            if kind == "pages":
+                self.remember(path)
+                self.refresh_history()
+            return True
+        except Exception as e:
+            self.error(e)
+            return False
+        finally:
+            QApplication.restoreOverrideCursor()
+
+    def dragEnterEvent(self, e):
+        if e.mimeData().hasUrls() and e.mimeData().urls()[0].isLocalFile():
+            e.acceptProposedAction()
+
+    def dropEvent(self, e):
+        self.open(Path(e.mimeData().urls()[0].toLocalFile()))
+        e.acceptProposedAction()
+
+    def closeEvent(self, e):
+        if self.can_leave():
+            e.accept()
+        else:
+            e.ignore()
+
+
+def start():
+    app = QApplication(sys.argv)
+    app.setStyle("Fusion")
+    from document import FAMILY
+
+    app.setFont(QFont(FAMILY, 10))
+    pal = app.palette()
+    for role, value in [
+        (QPalette.Window, "#fafbff"),
+        (QPalette.WindowText, "#152237"),
+        (QPalette.Base, "#ffffff"),
+        (QPalette.Text, "#152237"),
+        (QPalette.Button, "#f1f3f9"),
+        (QPalette.ButtonText, "#202b40"),
+        (QPalette.Highlight, "#2877f7"),
+        (QPalette.HighlightedText, "#ffffff"),
+    ]:
+        pal.setColor(role, QColor(value))
+    app.setPalette(pal)
+
+    return app
+
+
+if __name__ == "__main__":
+    app = start()
+    test = "--self-test" in sys.argv
+    win = Reader(None if test or len(sys.argv) < 2 else Path(sys.argv[1]), test)
+    if test:
+        win.setAttribute(Qt.WA_DontShowOnScreen)
+        win.resize(1160, 840)
+        win.show()
+        app.processEvents()
+        win.paper.clearFocus()
+        for mode in ("light", "dark"):
+            win.set_theme(mode)
+            app.processEvents()
+            win.grab().save(str(Path.cwd() / (mode + ".png")))
+        for i in [1, 2, 3, 0]:
+            win.select(i)
+            app.processEvents()
+        for k in ["pages", "docx", "html", "txt", "pdf"]:
+            result = win.paper.export(k)
+            if not result:
+                raise RuntimeError(k)
+        sys.exit(0)
+    win.show()
+    sys.exit(app.exec())
