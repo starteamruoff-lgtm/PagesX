@@ -149,6 +149,7 @@ class Book:
                 if (
                     (f.startswith("Data/") or "/" not in f)
                     and Path(name).suffix.lower() in IMAGE_EXT
+                    and not re.search(r"-small-\d+\.png$", name)
                     and not name.startswith(
                         ("preview", "template-placeholder", "PresetImageFill")
                     )

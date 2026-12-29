@@ -97,6 +97,19 @@ class Canvas(QFrame):
         )
 
     def paintEvent(self, event):
+        style = getattr(self.window(), "design", "macos")
+        if style != "macos":
+            p = QPainter(self)
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(Qt.NoPen)
+            if style == "windows":
+                p.fillRect(self.rect(), QColor("#111822" if self.dark else "#ebeff5"))
+            else:
+                p.setBrush(QColor("#151821" if self.dark else "#eeedf4"))
+                rad = 0 if self.window().isMaximized() else 13
+                p.drawRoundedRect(self.rect(), rad, rad)
+            p.end()
+            return
         self.artwork()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
@@ -125,8 +138,39 @@ class Lens(QFrame):
         self.update()
 
     def paintEvent(self, event):
+        if self.objectName() == "side":
+            from visual import draw_side
+
+            draw_side(self)
+            return
         root = self.window().centralWidget()
         if not isinstance(root, Canvas):
+            return
+        style = getattr(self.window(), "design", "macos")
+        if style != "macos":
+            p = QPainter(self)
+            p.setRenderHint(QPainter.Antialiasing)
+            win = style == "windows"
+            if self.objectName() == "side":
+                bg = (
+                    ("#292b30" if root.dark else "#fcfdff")
+                    if win
+                    else ("#342f3d" if root.dark else "#faf9fc")
+                )
+            elif self.objectName() == "actionbar":
+                p.end()
+                return
+            else:
+                bg = (
+                    ("#2d3036" if root.dark else "#ffffff")
+                    if win
+                    else ("#35333e" if root.dark else "#faf9fc")
+                )
+            p.setBrush(QColor(bg))
+            p.setPen(QPen(QColor(132, 137, 156, 40), 1))
+            radius = 0 if win else 10
+            p.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), radius, radius)
+            p.end()
             return
         root.artwork()
         d = root.dark

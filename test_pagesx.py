@@ -53,13 +53,58 @@ class PagesXTests(unittest.TestCase):
             w.set_theme(mode)
             w.toggle()
             app.processEvents()
-            self.assertTrue(w.lights.isVisible())
+            self.assertEqual(w.lights.isVisible(), w.design == "macos")
             w.toggle()
             for i in [1, 2, 3, 0]:
                 w.select(i)
                 app.processEvents()
                 self.assertEqual(w.stack.currentIndex(), i)
             self.assertFalse(w.paper.document().isModified())
+
+    def test_designs(self):
+        import sys
+        from design import Preferences, DEFAULT
+        from PySide6.QtCore import QTimer
+
+        w = self.w
+        p = w.paper
+        p.insertPlainText("Правка ")
+        before = p.html_export()
+        at = p.textCursor().position()
+        for key in ["macos", "linux", "windows", "macos", "windows"]:
+
+            def choose():
+                dialog = app.activeModalWidget()
+                self.assertIsInstance(dialog, Preferences)
+                next(b for b in dialog.designs.buttons() if b.key == key).click()
+                dialog.accept()
+
+            QTimer.singleShot(20, choose)
+            w.preferences()
+            app.processEvents()
+            self.assertEqual(w.design, key)
+            self.assertEqual(w.lights.isVisible(), key == "macos")
+            self.assertEqual(
+                w.caption.isVisible(),
+                key == "linux" or (key == "windows" and sys.platform != "win32"),
+            )
+            self.assertEqual(
+                bool(w.windowFlags() & Qt.FramelessWindowHint),
+                not (key == "windows" and sys.platform == "win32"),
+            )
+            self.assertTrue(w.isVisible())
+            self.assertEqual(at, p.textCursor().position())
+            self.assertEqual(before, p.html_export())
+            w.toggle()
+            self.assertEqual(w.lights.isVisible(), key == "macos")
+            w.toggle()
+        p.undo()
+        self.assertEqual(p.toPlainText(), w.book.text)
+        self.assertFalse(p.document().isModified())
+        dlg = Preferences(w)
+        dlg.reset()
+        self.assertEqual(dlg.designs.checkedButton().key, DEFAULT)
+        dlg.reject()
 
     def test_roundtrip(self):
         w = self.w
@@ -96,10 +141,58 @@ class PagesXTests(unittest.TestCase):
         p = self.w.paper
         d = Document(BytesIO(p.docx()))
         self.assertIn("Исландии", d.paragraphs[1].text)
-        self.assertEqual(len(d.inline_shapes), 1)
+        self.assertEqual(len(d.inline_shapes), 2)
         self.assertIn(b"data:image/png;base64,", p.html_export())
         self.assertIn("Исландии", p.export("txt").decode())
         self.assertTrue(p.pdf().startswith(b"%PDF-"))
+
+    def test_startup(self):
+        w = Reader(None, True)
+        w.setAttribute(Qt.WA_DontShowOnScreen)
+        w.show()
+        app.processEvents()
+        self.assertTrue(w.at_home and w.home.isVisible())
+        self.assertFalse(w.paper.toPlainText())
+        self.assertIsNone(w.book.path)
+        for style in ["windows", "macos", "linux"]:
+            w.apply_preferences(style, "dark", False)
+            w.resize(840, 650)
+            app.processEvents()
+            self.assertTrue(w.side.isHidden() and w.home.isVisible())
+            w.home.create.click()
+            app.processEvents()
+            self.assertFalse(w.at_home or w.paper.toPlainText())
+            self.assertTrue(w.paper.isVisible())
+            w.show_home()
+            w.resize(1240, 880)
+            app.processEvents()
+            w.home.demo.click()
+            self.assertEqual(w.book.path, DEMO)
+            self.assertTrue(w.side.isVisible())
+            w.show_home()
+        w.close()
+
+    def test_read_and_navigate(self):
+        w = self.w
+        self.assertEqual(w.toc.count(), 4)
+        self.assertEqual(w.toc.currentRow(), 0)
+        w.jump(w.toc.item(3))
+        w.slide.setCurrentTime(w.slide.duration())
+        app.processEvents()
+        self.assertEqual(w.toc.currentRow(), 3)
+        w.read_view()
+        self.assertTrue(
+            w.paper.isReadOnly() and w.side.isHidden() and w.toolbar.isHidden()
+        )
+        w.escape_view()
+        self.assertFalse(
+            w.paper.isReadOnly() or w.side.isHidden() or w.toolbar.isHidden()
+        )
+        self.assertFalse(w.paper.document().isModified())
+        w.open(None)
+        w.paper.insertPlainText("Section")
+        w.paragraph(w.kind.itemText(2))
+        self.assertIn("Section", w.toc.item(0).text())
 
     def test_new(self):
         self.w.open(None)

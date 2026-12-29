@@ -3,6 +3,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QPushButton
 from PySide6.QtGui import QKeySequence, QShortcut
 from glass import stylesheet
+from design import layout_css
 from ui import icon, box, button
 
 
@@ -70,6 +71,11 @@ class Appearance:
                 if highlight
                 else ("#e1e9ff" if self.dark else "#354567")
             )
+            if highlight and self.design == "linux":
+                color = "#d2aeff" if self.dark else "#6c43b5"
+            # alternate rail palette
+            if self.side.isAncestorOf(b):
+                color = "#c0d4f1" if not b.isChecked() else "#8ec2ff"
             b.setIcon(icon(key, "#ffffff" if b.objectName() == "primary" else color))
         self.shield.setPixmap(
             icon("shield", "#accaff" if self.dark else "#3568c7").pixmap(17, 17)
@@ -88,7 +94,15 @@ class Appearance:
         root = self.centralWidget()
         root.dark = self.dark
         root.update()
-        self.setStyleSheet(stylesheet(self.dark))
+
+        self.flip_button.setProperty("glyph", "light" if self.dark else "dark")
+        from visual import polish
+
+        self.setStyleSheet(
+            stylesheet(self.dark)
+            + layout_css(self.design, self.dark)
+            + polish(self.dark, self.design)
+        )
         self.retint()
         self.style_paper()
         for w in self.findChildren(type(self.side)):

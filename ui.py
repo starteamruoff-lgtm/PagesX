@@ -10,6 +10,7 @@ from glass import Canvas, Lens
 ROOT = Path(__file__).resolve().parent
 BLUE = "#226ff5"
 ICONS = {
+    "settings": "M4 7H9M13 7H20M4 17H12M16 17H20 M13 7A2.5 2.5 0 1 1 8 7A2.5 2.5 0 1 1 13 7 M16 17A2.5 2.5 0 1 1 11 17A2.5 2.5 0 1 1 16 17",
     "light": "M16.5 12A4.5 4.5 0 1 1 7.5 12A4.5 4.5 0 1 1 16.5 12M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.5 6.5M17.5 17.5L19 19M5 19L6.5 17.5M17.5 6.5L19 5",
     "dark": "M20 15.5A9 9 0 0 1 8.5 4A9.1 9.1 0 1 0 20 15.5Z",
     "auto": "M4 4H20Q21 4 21 5V16H3V5Q3 4 4 4M8 20H16M12 16V20",
@@ -100,7 +101,7 @@ def line(vertical=False):
     return w
 
 
-def scroller(w, top=14):
+def scroller(w, top=25):
     sc = QScrollArea()
     sc.setWidgetResizable(True)
     sc.setFrameShape(QFrame.NoFrame)
@@ -116,7 +117,17 @@ def scroller(w, top=14):
 
 def shadow(w):
     effect = QGraphicsDropShadowEffect(w)
-    effect.setBlurRadius(19)
+    effect.setBlurRadius(23)
     effect.setOffset(0, 4)
     effect.setColor(QColor(48, 64, 100, 38))
     w.setGraphicsEffect(effect)
+
+
+class Drop(QComboBox):
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        p = QPainter(self)
+        icon("down", "#8094ad", 16).paint(
+            p, QRect(self.width() - 22, (self.height() - 16) // 2, 16, 16)
+        )
+        p.end()

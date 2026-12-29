@@ -1,0 +1,370 @@
+# Python · design.py · PySide6 · Windows / Linux
+import sys
+from PySide6.QtCore import Qt, QRectF, QPointF
+from PySide6.QtGui import (
+    QColor,
+    QPainter,
+    QPen,
+    QLinearGradient,
+    QKeySequence,
+    QShortcut,
+)
+from PySide6.QtWidgets import (
+    QDialog,
+    QLabel,
+    QPushButton,
+    QCheckBox,
+    QButtonGroup,
+    QVBoxLayout,
+    QHBoxLayout,
+    QWidget,
+    QAbstractButton,
+    QSizePolicy,
+    QFrame,
+)
+from ui import button, box, label
+
+STYLES = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
+DEFAULT = (
+    "windows"
+    if sys.platform == "win32"
+    else "macos"
+    if sys.platform == "darwin"
+    else "linux"
+)
+
+
+class Sample(QAbstractButton):
+    """Small vector preview of the layout, with actual control positions."""
+
+    def __init__(self, key):
+        super().__init__()
+        self.key = key
+        self.setText(STYLES[key])
+        self.setCheckable(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFixedSize(160, 131)
+        self.setAccessibleName(self.text())
+
+    def paintEvent(self, event):
+        d = self.window().night
+        mac = self.key == "macos"
+        win = self.key == "windows"
+        accent = "#5caaff" if d else "#136ce3"
+        fg = "#eff4ff" if d else "#19233b"
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+
+        def panel(x, y, w, h, r, c):
+            p.setPen(Qt.NoPen)
+            p.setBrush(c if isinstance(c, QLinearGradient) else QColor(c))
+            p.drawRoundedRect(QRectF(x, y, w, h), r, r)
+
+        grad = QLinearGradient(0, 0, 160, 103)
+        for t, c in enumerate(
+            ("#c3dffe", "#debafa")
+            if mac
+            else ("#d5e9ff", "#bbd6fa")
+            if win
+            else ("#f0d7e9", "#d9c8fd")
+        ):
+            grad.setColorAt(t, QColor(c))
+        panel(2, 2, 156, 98, 12, grad)
+        radius = 3 if win else 8
+        panel(15, 14, 130, 78, radius, "#273147" if d else "#f9fbff")
+        panel(17, 29, 126, 60, radius, "#161d2e" if d else "#e1e9fa")
+        panel(17, 29, 35, 60, radius, "#344662" if d else "#f1f6fc")
+        panel(
+            20, 35, 28, 8, 2, "#4582ef" if win else "#9661db" if not mac else "#588aff"
+        )
+        for y in range(49, 70, 7):
+            panel(21, y, 20, 2, 1, "#98aacc")
+        panel(66, 35, 61, 51, 3, "#445067" if d else "white")
+        panel(72, 41, 29, 3, 1, "#8c9fc1")
+        panel(72, 48, 49, 21, 2, grad)
+        for y in (73, 78):
+            panel(72, y, 43, 2, 1, "#98aacc")
+        if mac:
+            for j, color in enumerate(("#fe625c", "#ffbd48", "#2bc747")):
+                panel(20 + j * 8, 19, 5, 5, 2.5, color)
+        else:
+            if not win:
+                for x in [112, 124, 136]:
+                    panel(x - 4.5, 17, 9, 9, 4.5, "#a4abc9")
+            p.setPen(QPen(QColor(fg), 1))
+            p.drawLine(110, 22, 114, 22)
+            p.drawRect(122, 19, 4, 4)
+            p.drawLine(134, 19, 138, 23)
+            p.drawLine(138, 19, 134, 23)
+        if self.isChecked() or self.hasFocus() or self.underMouse():
+            p.setBrush(Qt.NoBrush)
+            p.setPen(QPen(QColor(accent), 2.6 if self.isChecked() else 1))
+            p.drawRoundedRect(QRectF(1.5, 1.5, 157, 99), 12, 12)
+        p.setPen(QColor(accent if self.isChecked() else fg))
+        font = p.font()
+        font.setBold(self.isChecked())
+        p.setFont(font)
+        p.drawText(QRectF(0, 102, 160, 27), Qt.AlignCenter, self.text())
+        p.end()
+
+
+class Preferences(QDialog):
+    def __init__(self, window):
+        super().__init__(window)
+        self.night = window.dark
+        self.setWindowTitle("Настройки PagesX")
+        self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
+        self.setModal(True)
+        fg, sub, bg, fill, accent = (
+            ("#f2f5ff", "#afbcd4", "#192032", "#282f44", "#91bdff")
+            if window.dark
+            else ("#18233b", "#55637e", "#f8faff", "#e8eef8", "#0b60d9")
+        )
+        self.setStyleSheet(
+            """
+        QDialog {background:%bg}
+        QLabel,QCheckBox {color:%fg}
+        QLabel#muted {color:%sub;font-size:13px}
+        QLabel#legend {font-size:15px;font-weight:600}
+        QPushButton {border-radius:8px;background:%fill;color:%fg;padding:6px 12px}
+        QPushButton:checked {background:%fill;color:%accent;border:2px solid %accent;font-weight:600}
+        QPushButton:hover {border:1px solid %accent}
+        QPushButton#apply {background:#176adc;color:white;font-weight:600}
+        QPushButton#apply:hover {background:#125ccb}
+        QCheckBox::indicator {width:17px;height:17px}
+        """.replace("%bg", bg)
+            .replace("%fg", fg)
+            .replace("%fill", fill)
+            .replace("%sub", sub)
+            .replace("%accent", accent)
+        )
+        layout = QVBoxLayout(self)
+        layout.setSpacing(10)
+        layout.setContentsMargins(25, 20, 25, 22)
+        layout.addWidget(label("Оформление", "heading"))
+        layout.addWidget(
+            label("Выберите расположение кнопок и стиль панелей.", "muted")
+        )
+        self.designs = QButtonGroup(self)
+        samples = QHBoxLayout()
+        samples.setSpacing(14)
+        for name in STYLES:
+            sample = Sample(name)
+            self.designs.addButton(sample)
+            samples.addWidget(sample)
+            sample.setChecked(window.design == name)
+        layout.addLayout(samples)
+        self.hint = label("", "muted")
+        layout.addWidget(self.hint)
+        self.designs.buttonClicked.connect(self.describe)
+        self.describe()
+        layout.addSpacing(6)
+        layout.addWidget(label("Цветовая тема", "legend"))
+        choices = QHBoxLayout()
+        choices.setSpacing(8)
+        self.themes = QButtonGroup(self)
+        for name, text in (
+            ("light", "Светлая"),
+            ("auto", "Как в системе"),
+            ("dark", "Тёмная"),
+        ):
+            b = QPushButton(text)
+            b.setProperty("value", name)
+            b.setCheckable(True)
+            b.setAutoDefault(False)
+            b.setFixedHeight(38)
+            self.themes.addButton(b)
+            choices.addWidget(b, 1)
+            b.setChecked(name == window.choice)
+        layout.addLayout(choices)
+        self.paper = QCheckBox("Оставлять бумагу белой в тёмной теме")
+        self.paper.setChecked(window.white_sheet)
+        layout.addWidget(self.paper)
+        layout.addSpacing(10)
+        footer = QHBoxLayout()
+        layout.addLayout(footer)
+        reset = QPushButton("По умолчанию")
+        reset.clicked.connect(self.reset)
+        reset.setAutoDefault(False)
+        footer.addWidget(reset)
+        footer.addStretch()
+        for text, cb in (("Отмена", self.reject), ("Готово", self.accept)):
+            b = QPushButton(text)
+            b.clicked.connect(cb)
+            b.setFixedSize(98, 36)
+            footer.addWidget(b)
+            if text == "Готово":
+                b.setDefault(True)
+                b.setObjectName("apply")
+
+    def describe(self):
+        self.hint.setText(
+            {
+                "windows": "Кнопки справа, прямые панели и синий акцент.",
+                "linux": "Круглые кнопки справа и оформление в стиле GNOME.",
+                "macos": "Цветные кнопки слева и полупрозрачные панели.",
+            }[self.designs.checkedButton().key]
+        )
+
+    def reset(self):
+        self.designs.buttons()[list(STYLES).index(DEFAULT)].setChecked(True)
+        self.themes.buttons()[1].setChecked(True)
+        self.paper.setChecked(False)
+        self.describe()
+
+
+class Caption(QAbstractButton):
+    def __init__(self, action, cb, tip):
+        super().__init__()
+        self.action = action
+        self.setToolTip(tip)
+        self.setAccessibleName(tip)
+        self.setFocusPolicy(Qt.NoFocus)
+        self.clicked.connect(cb)
+
+    def paintEvent(self, e):
+        w = self.window()
+        d = w.dark
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.translate(self.width() / 2, self.height() / 2)
+        hot = self.underMouse() or self.isDown()
+        fg = "#eef1f7" if d else "#202432"
+        if w.design == "linux":
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(144, 144, 153, 95 if hot else 45))
+            p.drawEllipse(QPointF(0, 0), 13, 13)
+        elif hot:
+            if self.action == "close":
+                fg = "#ffffff"
+            p.fillRect(
+                -23,
+                -17,
+                46,
+                34,
+                QColor("#c42b1c")
+                if self.action == "close"
+                else QColor(128, 128, 128, 55),
+            )
+        p.setPen(QPen(QColor(fg), 1.5 if w.design == "linux" else 1))
+        if self.action == "min":
+            p.drawLine(-5, 0, 5, 0)
+        elif self.action == "close":
+            p.drawLine(-4, -4, 4, 4)
+            p.drawLine(-4, 4, 4, -4)
+        elif w.isMaximized():
+            p.drawRect(-5, -2, 7, 7)
+            p.drawPolyline(
+                [
+                    QPointF(-2, -3),
+                    QPointF(-2, -5),
+                    QPointF(5, -5),
+                    QPointF(5, 2),
+                    QPointF(3, 2),
+                ]
+            )
+        else:
+            p.drawRect(-4, -4, 8, 8)
+        p.end()
+
+    def enterEvent(self, e):
+        self.update()
+
+    def leaveEvent(self, e):
+        self.update()
+
+
+def layout_css(design, dark):
+    if design == "macos":
+        return ""
+    win = design == "windows"
+    accent = (
+        ("#62b8ff" if dark else "#0067b9")
+        if win
+        else ("#c5a6ff" if dark else "#7041c3")
+    )
+    hover = "rgba(136,150,182,32)"
+    selected = (
+        ("#233b51" if dark else "#deefff")
+        if win
+        else ("#49385b" if dark else "#eae0fa")
+    )
+    return (
+        """
+    QPushButton, QPushButton#item,QPushButton#nav,QPushButton#soft,QPushButton#primary,QPushButton#scheme,QFrame#segments,QComboBox,QLineEdit {border-radius:%rpx}
+    QPushButton#primary {background:%button;border:none}
+    QPushButton#primary:hover {background:%hovercolor}
+    QPushButton#nav:checked {background:%selected;color:%accent;border:none;border-left:3px solid %accent;padding-left:10px}
+    QPushButton#scheme:checked,QPushButton#type:checked {background:%selected;color:%accent}
+    QPushButton#nav:hover:!checked,QPushButton#item:hover {background:%hover}
+    QFrame#segments {background:rgba(127,133,156,26);border:1px solid rgba(127,133,156,36)}
+    QFrame#rule {background:rgba(127,133,156,43)}
+    QLabel#brand {font-size:21px}
+    """.replace("%r", "5" if win else "10")
+        .replace("%button", "#0067b9" if win else "#7441c3")
+        .replace("%hovercolor", "#157bcc" if win else "#8656cd")
+        .replace("%hover", hover)
+        .replace("%accent", accent)
+        .replace("%selected", selected)
+    )
+
+
+class Layouts:
+    def add_controls(self, bar):
+        self.caption, layout = box(False)
+        for act, cb, tip in [
+            ("min", self.showMinimized, "Свернуть"),
+            ("max", self.maximize, "Развернуть или восстановить"),
+            ("close", self.close, "Закрыть"),
+        ]:
+            layout.addWidget(Caption(act, cb, tip))
+        bar.addWidget(self.caption)
+        QShortcut(QKeySequence("Ctrl+,"), self, activated=self.preferences)
+
+    def preferences(self):
+        dlg = Preferences(self)
+        if dlg.exec() == QDialog.Accepted:
+            self.apply_preferences(
+                dlg.designs.checkedButton().key,
+                dlg.themes.checkedButton().property("value"),
+                dlg.paper.isChecked(),
+            )
+        dlg.deleteLater()
+
+    def apply_preferences(self, design, choice, white, persist=True):
+        self.design = design if design in STYLES else DEFAULT
+        mac = self.design == "macos"
+        win = self.design == "windows"
+        # Let the OS handle the Windows caption, system menu, borders and Snap.
+        native = win and sys.platform == "win32"
+        if bool(self.windowFlags() & Qt.FramelessWindowHint) == native:
+            shown = self.isVisible()
+            maximized = self.isMaximized()
+            geometry = self.normalGeometry() if maximized else self.geometry()
+            self.setAttribute(Qt.WA_TranslucentBackground, not native)
+            self.setWindowFlag(Qt.FramelessWindowHint, not native)
+            if geometry.isValid():
+                self.setGeometry(geometry)
+            if shown:
+                self.showMaximized() if maximized else self.show()
+        self.lights.setVisible(mac)
+        self.caption.setVisible(not mac and not native)
+        for b in self.caption.findChildren(Caption):
+            b.setFixedSize(46 if win else 32, 34)
+        self.caption.layout().setSpacing(0 if win else 4)
+        self.side_layout.setContentsMargins(16, 0 if mac else 18, 16, 16)
+        margins = 11 if mac else 0
+        self.centralWidget().layout().setContentsMargins(
+            margins, margins, margins, margins
+        )
+        self.centralWidget().layout().setSpacing(10 if mac else 0)
+        self.header_layout.setContentsMargins(18, 0, 16 if mac or native else 0, 0)
+        self.header_layout.setAlignment(
+            self.caption, Qt.AlignTop if win else Qt.AlignVCenter
+        )
+        self.white_sheet = white
+        if persist and not self.testing:
+            self.settings.setValue("design", self.design)
+            self.settings.setValue("white_sheet", white)
+        self.set_theme(choice, persist)
+        self.update()

@@ -1,4 +1,4 @@
-PagesX 0.2.0 beta
+PagesX 0.4.0 beta
 The open source components below retain their respective licenses.
 • python-pages, MIT, copyright (c) 2026 Yuki Tamura.
   https://github.com/isoparametric/python-pages/tree/21a19f4b9f3db9fcfa1d5443add84f13d0f13710
@@ -17,3 +17,7 @@ The open source components below retain their respective licenses.
 • python-docx, lxml, typing_extensions and defusedxml. See attached license files.
 • Windows packaging uses PyInstaller with its bootloader exception.
 This application is independent of Apple Inc.
+
+AppImage type2-runtime: https://github.com/AppImage/type2-runtime
+
+Inter and PT Serif are distributed under SIL Open Font License 1.1. See fonts/inter-OFL.txt and fonts/ptserif-OFL.txt.

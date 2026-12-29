@@ -1,7 +1,5 @@
 #!/bin/sh
-# POSIX shell · PagesX · Linux x86_64
+# PagesX source launcher for Linux
 set -eu
-base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-unset PYTHONHOME PYTHONPATH QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH
-export PYTHONNOUSERSITE=1
-exec "$base/python/bin/python3.12" -E -s -B "$base/pagesx.py" "$@"
+cd -- "$(dirname -- "$0")"
+exec .venv/bin/python pagesx.py "$@"

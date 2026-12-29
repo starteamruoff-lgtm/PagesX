@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=PagesX
+Comment=Open and edit Apple Pages documents offline
+Comment[ru]=Локальный редактор документов Apple Pages
+Exec=PagesX %f
+Icon=PagesX
+Terminal=false
+Categories=Office;WordProcessor;
+MimeType=application/vnd.apple.pages;application/x-iwork-pages-sffpages;
+StartupWMClass=PagesX
+X-AppImage-Version=0.4.0

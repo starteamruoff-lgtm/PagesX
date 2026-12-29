@@ -10,7 +10,7 @@ from docx.shared import Pt, Inches, RGBColor
 
 INK = "#233049"
 DIRTY = QTextFormat.UserProperty + 1
-FAMILY = "Segoe UI" if "Segoe UI" in QFontDatabase.families() else "DejaVu Sans"
+FAMILY = "Inter" if "Inter" in QFontDatabase.families() else "DejaVu Sans"
 
 
 def encode_image(im, kind="PNG"):
@@ -92,8 +92,8 @@ class Paper(QTextEdit):
         self.setStyleSheet(
             "QTextEdit#paper {background:white;color:#233049;border-radius:4px;selection-background-color:#bfd9ff;selection-color:#172337;}"
         )
-        self.setFixedWidth(736)
-        self.document().setDocumentMargin(56)
+        self.setFixedWidth(802)
+        self.document().setDocumentMargin(53)
         self.document().setDefaultFont(QFont(FAMILY, 12))
         self.document().documentLayout().documentSizeChanged.connect(self.fit)
         self.images = {}
@@ -113,7 +113,7 @@ class Paper(QTextEdit):
             else ("#ffffff", "#233049", "#bcd7ff", "#172337", "#edf2fc")
         )
         self.setStyleSheet(
-            "QTextEdit#paper {background:%s;color:%s;selection-background-color:%s;selection-color:%s;border:1px solid %s;border-radius:12px;}"
+            "QTextEdit#paper {background:%s;color:%s;selection-background-color:%s;selection-color:%s;border:1px solid %s;border-radius:9px;}"
             % colors
         )
         self.night_text()
@@ -167,8 +167,8 @@ class Paper(QTextEdit):
         self.scale = 1
         self.images = {}
         doc = self.document()
-        self.setFixedWidth(736)
-        doc.setDocumentMargin(56)
+        self.setFixedWidth(802)
+        doc.setDocumentMargin(53)
         self.setPlainText(b.text)
         c = QTextCursor(doc)
         c.select(QTextCursor.Document)
@@ -190,6 +190,8 @@ class Paper(QTextEdit):
             c.setPosition(stop, QTextCursor.KeepAnchor)
             fmt = QTextCharFormat()
             fmt.setFontPointSize(max(7, min(size or 12, 72)))
+            if (size or 12) >= 16 and bold:
+                fmt.setFontFamilies(["PT Serif"])
             fmt.setFontWeight(QFont.Bold if bold else QFont.Normal)
             fmt.setFontItalic(bool(italic))
             fmt.setFontUnderline(bool(under))
@@ -208,10 +210,15 @@ class Paper(QTextEdit):
                 im = table_image([])
             name = f"px:image{i}"
             self.images[name] = (im, kind, val)
-            doc.addResource(QTextDocument.ImageResource, QUrl(name), im)
+            display = im
+            if kind == "image" and not im.isNull():
+                display = im.scaledToWidth(
+                    min(1384, im.width()), Qt.SmoothTransformation
+                )
+            doc.addResource(QTextDocument.ImageResource, QUrl(name), display)
             fmt = QTextImageFormat()
             fmt.setName(name)
-            width = min(622, im.width(), 700 * im.width() / im.height())
+            width = min(692, im.width(), 700 * im.width() / im.height())
             fmt.setWidth(width)
             fmt.setHeight(im.height() * width / im.width())
             start = utf16_length(b.text[: m.start()])
@@ -249,11 +256,11 @@ class Paper(QTextEdit):
 
     def previews(self):
         doc = self.document().clone()
-        doc.setTextWidth(736)
-        image = QImage(736, 952, QImage.Format_RGB32)
+        doc.setTextWidth(802)
+        image = QImage(802, 1036, QImage.Format_RGB32)
         image.fill(Qt.white)
         p = QPainter(image)
-        doc.drawContents(p, QRectF(0, 0, 736, 952))
+        doc.drawContents(p, QRectF(0, 0, 802, 1036))
         p.end()
         doc.deleteLater()
         return {
