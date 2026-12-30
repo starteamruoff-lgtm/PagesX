@@ -1,8 +1,8 @@
-# PagesX 1.1 · предварительная сборка
+# PagesX 1.1.0
 
 Открывайте и редактируйте документы Apple Pages на **Windows и Linux**. Приложение работает локально, без Apple ID и загрузки документов в облако. Интерфейс на русском языке.
 
-[Опубликованные версии PagesX](https://github.com/starteamruoff-lgtm/PagesX/releases)
+**[Скачать для Windows x64](https://github.com/starteamruoff-lgtm/PagesX/releases/download/v1.1.0/PagesX-1.1.0-Windows-x64.exe)** · **[Скачать для Linux x86-64](https://github.com/starteamruoff-lgtm/PagesX/releases/download/v1.1.0/PagesX-1.1.0-Linux-x86_64.AppImage)** · [Все выпуски](https://github.com/starteamruoff-lgtm/PagesX/releases)
 
 ![Стартовый экран](docs/screenshots/home-night.png)
 
