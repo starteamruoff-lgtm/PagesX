@@ -10,6 +10,7 @@ from glass import Canvas, Lens
 ROOT = Path(__file__).resolve().parent / "assets"
 BLUE = "#226ff5"
 ICONS = {
+    "printer": "M6 9V3H18V9M6 17H3V9H21V17H18M6 14H18V21H6ZM17 11.5H18",
     "forward": "M9 5L16 12L9 19",
     "home": "M3 11L12 3L21 11V20H15V14H9V20H3Z",
     "history": "M3 12A9 9 0 1 1 5 18M3 5V12H10M12 7V12L16 14",
@@ -119,14 +120,6 @@ def scroller(w, top=25):
     return sc
 
 
-def shadow(w):
-    effect = QGraphicsDropShadowEffect(w)
-    effect.setBlurRadius(31)
-    effect.setOffset(0, 4)
-    effect.setColor(QColor(39, 38, 90, 29))
-    w.setGraphicsEffect(effect)
-
-
 class Drop(QComboBox):
     def paintEvent(self, e):
         super().paintEvent(e)
@@ -146,7 +139,7 @@ class ModeButton(QAbstractButton):
         self.setText(title)
         self.setAccessibleName(title)
         self.setCheckable(True)
-        self.setFixedHeight(62)
+        self.setFixedHeight(40)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.StrongFocus)
@@ -173,33 +166,33 @@ class ModeButton(QAbstractButton):
         selected = self.isChecked()
         active = light if d else ink
         fg = active if selected or focus else ("#d5d4e5" if d else "#42475f")
-        normal = "#2a2b3c" if d else "#ffffff"
-        fill = (shade if d else tint) if selected else normal
-        p.setBrush(QColor(fill))
-        p.setPen(
-            QPen(
-                QColor(
-                    active
-                    if focus
-                    else (fill if selected else ("#373849" if d else "#e5e5ee"))
-                ),
-                1,
+        if selected or focus:
+            fill = (
+                (shade if d else tint) if selected else ("#303247" if d else "#ecedf6")
             )
-        )
-        p.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 11, 11)
-        icon(self.key, fg, 21).paint(p, QRect((self.width() - 21) // 2, 9, 21, 21))
+            p.setBrush(QColor(fill))
+            p.setPen(QPen(QColor(active), 1) if self.hasFocus() else Qt.NoPen)
+            p.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 10, 10)
+        icon(self.key, fg, 19).paint(p, QRect(13, 10, 19, 19))
         f = QFont("Inter")
-        f.setPixelSize(12)
+        f.setPixelSize(14)
         f.setWeight(QFont.DemiBold if selected else QFont.Medium)
         p.setFont(f)
         p.setPen(QColor(fg))
-        p.drawText(QRect(0, 32, self.width(), 22), Qt.AlignCenter, self.text())
+        p.drawText(
+            QRect(44, 0, self.width() - 80, 40),
+            Qt.AlignLeft | Qt.AlignVCenter,
+            self.text(),
+        )
         if self.count:
-            f.setPixelSize(10)
+            f.setPixelSize(11)
             p.setFont(f)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor("#42ffffff" if d else "#11545490"))
+            rect = QRect(self.width() - 38, 10, 27, 20)
+            p.drawRoundedRect(rect, 8, 8)
+            p.setPen(QColor(fg))
             p.drawText(
-                QRect(self.width() - 30, 6, 25, 17),
-                Qt.AlignCenter,
-                str(self.count) if self.count < 100 else "99+",
+                rect, Qt.AlignCenter, str(self.count) if self.count < 100 else "99+"
             )
         p.end()

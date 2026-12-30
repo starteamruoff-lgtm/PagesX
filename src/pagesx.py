@@ -124,7 +124,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             )
         )
         side.addWidget(w)
-        side.addSpacing(18)
+        side.addSpacing(12)
         op = button(
             "folder",
             "  Открыть файл",
@@ -135,12 +135,12 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         )
         op.setFixedHeight(42)
         side.addWidget(op)
-        side.addSpacing(25)
+        side.addSpacing(19)
         side.addWidget(label("ДОКУМЕНТ", "section"))
         side.addSpacing(7)
         self.nav = []
-        grid = QGridLayout()
-        grid.setSpacing(7)
+        grid = QVBoxLayout()
+        grid.setSpacing(2)
         side.addLayout(grid)
         for i, (key, name) in enumerate(
             [
@@ -152,9 +152,9 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         ):
             b = ModeButton(self, key, name)
             b.clicked.connect(lambda _, i=i: self.select(i))
-            grid.addWidget(b, i // 2, i % 2)
+            grid.addWidget(b)
             self.nav.append(b)
-        side.addSpacing(15)
+        side.addSpacing(12)
         side.addWidget(line())
         side.addSpacing(13)
         self.sidebar_content(side)
@@ -202,6 +202,10 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.save_button.setFixedWidth(124)
         self.save_button.setObjectName("soft")
         self.save_button.setFixedHeight(37)
+        self.print_button = button(
+            "printer", "", self.print_document, "Печать документа   Ctrl+P"
+        )
+        actions.insertWidget(1, self.print_button)
         actions.addWidget(self.sheet_color)
         actions.addSpacing(2)
         self.export_button = button(
@@ -357,7 +361,6 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.progress.hide()
         column.insertWidget(column.indexOf(self.stack), self.progress)
         self.stack.addWidget(self.scroll)
-        shadow(self.paper)
         for _ in range(3):
             self.stack.addWidget(QWidget())
         foot, fl = box(False, (18, 0, 6, 0), 10, "foot")
@@ -404,6 +407,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.paper.document().modificationChanged.connect(self.update_status)
         for keys, cb in [
             ("Ctrl+K", lambda: palette(self)),
+            ("Ctrl+P", self.print_document),
             ("Ctrl+N", lambda: self.open(None)),
             ("Ctrl+O", self.choose),
             ("Ctrl+Alt+O", self.choose_package),
@@ -777,7 +781,6 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
                 pic = QLabel()
                 pic.setPixmap(im.scaledToWidth(698, Qt.SmoothTransformation))
                 l.addWidget(pic)
-                shadow(pic)
             if book.pdf_preview:
 
                 def extract_pdf():
@@ -886,6 +889,18 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.stack.setCurrentIndex(i)
         self.retint()
 
+    def print_document(self):
+        if self.at_home:
+            return
+        try:
+            from printing import PrintWindow
+
+            dlg = PrintWindow(self)
+            dlg.exec()
+            dlg.deleteLater()
+        except Exception as exc:
+            self.error(exc)
+
     def menu(self):
         if self.at_home:
             return
@@ -898,6 +913,8 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             ("txt", "Простой текст"),
         ]:
             m.addAction(f"{title}  (.{k})", lambda checked=False, k=k: self.save(k))
+        m.addSeparator()
+        m.addAction(icon("printer"), "Печать документа    Ctrl+P", self.print_document)
         m.exec(self.export_button.mapToGlobal(QPoint(0, 36)))
         m.deleteLater()
 
@@ -1095,6 +1112,9 @@ if __name__ == "__main__":
         for i in [1, 2, 3, 0]:
             win.select(i)
             app.processEvents()
+        from printing import print_test
+
+        print_test(win)
         for k in ["pages", "docx", "html", "txt", "pdf"]:
             result = win.paper.export(k)
             if not result:

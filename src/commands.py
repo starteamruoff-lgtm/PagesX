@@ -46,6 +46,7 @@ class Commands(QDialog):
         if not w.at_home:
             self.choices[0:0] = [
                 ("home", "На главную", "Ctrl+Shift+H", w.show_home),
+                ("printer", "Печать документа", "Ctrl+P", w.print_document),
                 ("save", "Сохранить копию", "Ctrl+S", lambda: w.save("pages")),
                 ("export", "Выбрать формат экспорта", "Ctrl+Shift+S", w.menu),
                 ("search", "Найти в документе", "Ctrl+F", w.find),

@@ -8,6 +8,7 @@
 | src/engine.py, src/document.py | Импорт, форматирование, подготовка копий и проверка пакетов |
 | src/pages/ | Библиотека python-pages с локальными изменениями и шаблоном |
 | src/history.py, src/recovery.py | Транзакции SQLite, восстановление и сравнение |
+| src/printing.py | Предпросмотр и печать через Qt Print Support |
 | src/home.py, src/landscape.py, src/commands.py | Стартовый экран, панорама и быстрые команды |
 | src/assets/ | Ресурсы, пример, шрифты и лицензии шрифтов |
 | tests/ | Автоматические тесты |

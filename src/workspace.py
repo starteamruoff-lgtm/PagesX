@@ -124,27 +124,27 @@ class Workspace:
             else 1000
         )
         offset = scroll.value() + 60
+        count = self.toc.count()
+        if not count or self.toc.item(0).data(Qt.UserRole) is None:
+            return
         row = 0
-        for i in range(self.toc.count()):
-            n = self.toc.item(i).data(Qt.UserRole)
-            if n is None:
-                return
-            block = self.paper.document().findBlockByNumber(n)
-            if not block.isValid():
-                continue
-            if (
-                scroll.value()
-                and self.paper.cursorRect(QTextCursor(block)).y() <= offset
-            ):
-                row = i
-            else:
-                break
-        if (
-            scroll.value() > 0
-            and scroll.maximum() > 0
-            and scroll.value() >= scroll.maximum() - 1
-        ):
-            row = self.toc.count() - 1
+        if scroll.maximum() and scroll.value() >= scroll.maximum() - 1:
+            row = count - 1
+        elif scroll.value():
+            # Headings are ordered by position. Query only the visible section's neighbours.
+            low, high = 0, count
+            doc = self.paper.document()
+            while low < high:
+                mid = (low + high) // 2
+                block = doc.findBlockByNumber(self.toc.item(mid).data(Qt.UserRole))
+                if (
+                    block.isValid()
+                    and self.paper.cursorRect(QTextCursor(block)).y() <= offset
+                ):
+                    low = mid + 1
+                else:
+                    high = mid
+            row = max(0, low - 1)
         if self.toc.currentRow() != row:
             self.toc.setCurrentRow(row)
 

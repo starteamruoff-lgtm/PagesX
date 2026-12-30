@@ -92,8 +92,12 @@ class Lens(QFrame):
         self.setMouseTracking(True)
 
     def mouseMoveEvent(self, event):
-        self.hot = event.position()
-        self.update()
+        if (
+            self.objectName() != "side"
+            and getattr(self.window(), "design", "") == "macos"
+        ):
+            self.hot = event.position()
+            self.update()
 
     def leaveEvent(self, event):
         self.hot = None
