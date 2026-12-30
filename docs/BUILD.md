@@ -8,12 +8,15 @@
 | src/engine.py, src/document.py | Импорт, форматирование, подготовка копий и проверка пакетов |
 | src/pages/ | Библиотека python-pages с локальными изменениями и шаблоном |
 | src/history.py, src/recovery.py | Транзакции SQLite, восстановление и сравнение |
+| src/home.py, src/landscape.py, src/commands.py | Стартовый экран, панорама и быстрые команды |
 | src/assets/ | Ресурсы, пример, шрифты и лицензии шрифтов |
 | tests/ | Автоматические тесты |
 | packaging/ | Запуск Linux, значок приложения и сборка Windows |
 | scripts/ | Создание примера, AppImage и подписей релиза |
 | docs/ | Документация, скриншоты, открытый ключ |
 | licenses/ | Сведения о компонентах и их лицензии |
+
+[Сборка MSIX для Microsoft Store](WINDOWS_STORE.md)
 
 ## Локальный запуск
 
@@ -63,7 +66,7 @@ python3.12 -m pip download --only-binary=:all: --platform manylinux_2_28_x86_64 
 python3.12 scripts/build_linux.py runtime.tar.gz wheels runtime-x86_64
 ~~~
 
-Сценарий проверяет SHA-256 архива Python и формат runtime, собирает файловую систему SquashFS и создаёт PagesX-1.0.0-Linux-x86_64.AppImage в текущем каталоге. Упаковка не устанавливает библиотеки в системные каталоги.
+Сценарий проверяет SHA-256 архива Python и формат runtime, собирает файловую систему SquashFS и создаёт PagesX-1.1.0-Linux-x86_64.AppImage в текущем каталоге. Упаковка не устанавливает библиотеки в системные каталоги.
 
 ## Перед публикацией
 

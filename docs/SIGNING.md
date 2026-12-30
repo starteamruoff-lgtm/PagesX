@@ -1,6 +1,6 @@
-# Проверка сборок PagesX 1.0
+# Проверка сборок PagesX 1.1
 
-В [релизе](https://github.com/starteamruoff-lgtm/PagesX/releases/tag/v1.0.0) скачайте нужный файл и файл с таким же именем и суффиксом .sig. Подписаны EXE, AppImage, архив PagesX-1.0.0-Source.zip и список SHA256SUMS.txt. Автоматические архивы GitHub «Source code» формирует сам GitHub. Для проверки используйте именной ZIP проекта.
+Для проверки возьмите нужный файл и файл с таким же именем и суффиксом .sig. Подписаны EXE, AppImage, архив PagesX-1.1.0-Source.zip и список SHA256SUMS.txt. Автоматические архивы GitHub «Source code» формирует сам GitHub. Для проверки используйте именной ZIP проекта.
 
 В EXE также встроена подпись Authenticode. Сертификат проекта самоподписанный. Windows может показывать неизвестного издателя или недоверенную цепочку. Не добавляйте сертификат проекта в доверенные корневые центры. Ключ подтверждает целостность относительно опубликованного сертификата. Независимой проверки личности издателя центром сертификации нет.
 
@@ -17,7 +17,7 @@ C34E32A6413ACBC4B804DFBF085D1CFA76E5BB56CA7911C3586630EB83048FFB
 ~~~sh
 openssl dgst -sha256 PagesX.cer
 openssl x509 -inform DER -in PagesX.cer -pubkey -noout -out PagesX.pem
-openssl dgst -sha256 -verify PagesX.pem -signature PagesX-1.0.0-Linux-x86_64.AppImage.sig PagesX-1.0.0-Linux-x86_64.AppImage
+openssl dgst -sha256 -verify PagesX.pem -signature PagesX-1.1.0-Linux-x86_64.AppImage.sig PagesX-1.1.0-Linux-x86_64.AppImage
 ~~~
 
 Ожидаемый результат — Verified OK. Для других сборок подставьте соответствующие имена файла и подписи. Используется RSA-3072 с PKCS#1 v1.5 и SHA-256. В Linux подпись отдельная. Оболочка AppImage её автоматически не проверяет.
@@ -27,7 +27,7 @@ openssl dgst -sha256 -verify PagesX.pem -signature PagesX-1.0.0-Linux-x86_64.App
 Скачайте EXE, его .sig и PagesX.cer в одну папку и выполните команды в ней.
 
 ~~~powershell
-$file = (Resolve-Path .\PagesX-1.0.0-Windows-x64.exe).Path
+$file = (Resolve-Path .\PagesX-1.1.0-Windows-x64.exe).Path
 $certPath = (Resolve-Path .\PagesX.cer).Path
 $expected = 'C34E32A6413ACBC4B804DFBF085D1CFA76E5BB56CA7911C3586630EB83048FFB'
 if ((Get-FileHash $certPath -Algorithm SHA256).Hash -ne $expected) { throw 'Wrong certificate' }
@@ -53,7 +53,7 @@ Get-AuthenticodeSignature -FilePath $file | Select-Object Status, SignerCertific
 В каталоге с тремя основными файлами, списком, его подписью и проверенным ключом выполните команды.
 
 ~~~sh
-openssl dgst -sha256 -verify PagesX.pem -signature PagesX-1.0.0-SHA256SUMS.txt.sig PagesX-1.0.0-SHA256SUMS.txt && sha256sum -c PagesX-1.0.0-SHA256SUMS.txt
+openssl dgst -sha256 -verify PagesX.pem -signature PagesX-1.1.0-SHA256SUMS.txt.sig PagesX-1.1.0-SHA256SUMS.txt && sha256sum -c PagesX-1.1.0-SHA256SUMS.txt
 ~~~
 
 Подробности доступны в документации [OpenSSL dgst](https://docs.openssl.org/3.0/man1/openssl-dgst/) и [Microsoft SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool).

@@ -50,6 +50,8 @@ class Workspace:
         QShortcut(QKeySequence("F9"), self, activated=self.read_view)
 
     def refresh_history(self):
+        if self.at_home:
+            self.home.refresh()
         self.home.recent.setVisible(bool(self.recent))
         self.hist.setToolTip("Недавние документы   Ctrl+Shift+O")
 
@@ -116,6 +118,11 @@ class Workspace:
         if self.at_home or self.paper.loading:
             return
         scroll = self.scroll.verticalScrollBar()
+        self.progress.setValue(
+            round(1000 * scroll.value() / scroll.maximum())
+            if scroll.maximum()
+            else 1000
+        )
         offset = scroll.value() + 60
         row = 0
         for i in range(self.toc.count()):
@@ -185,6 +192,7 @@ class Workspace:
             if self.show_side_after:
                 self.toggle()
             self.reading = True
+        self.progress.setVisible(self.reading)
         self.paper.setReadOnly(self.reading)
         self.toolbar.setVisible(not self.reading)
         self.back.setVisible(self.reading)
@@ -230,8 +238,9 @@ class Workspace:
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if not hasattr(self, "stack"):
+        if not hasattr(self, "local_label"):
             return
+        self.local_label.setVisible(event.size().width() >= 1060)
         if self.at_home:
             self.narrow = False
             self.collapsed = False

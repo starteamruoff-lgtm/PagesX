@@ -63,20 +63,17 @@ class Appearance:
             key = b.property("glyph")
             if not key:
                 continue
-            highlight = b.objectName() in ("nav", "soft") or (
-                b.objectName() == "scheme" and b.isChecked()
-            )
+            selected = b.isChecked() and b.objectName() == "nav"
+            from design import ACCENTS
+
             color = (
-                ("#a8ccff" if self.dark else "#1d5bc4")
-                if highlight
-                else ("#e1e9ff" if self.dark else "#354567")
+                ACCENTS[self.accent][5 if self.dark else 2]
+                if selected
+                else ("#c2c3da" if self.dark else "#535977")
             )
-            if highlight and self.design == "linux":
-                color = "#d2aeff" if self.dark else "#6c43b5"
-            # alternate rail palette
-            if self.side.isAncestorOf(b):
-                color = "#c0d4f1" if not b.isChecked() else "#8ec2ff"
-            b.setIcon(icon(key, "#ffffff" if b.objectName() == "primary" else color))
+            if b.objectName() == "primary":
+                color = "#ffffff"
+            b.setIcon(icon(key, color))
         self.shield.setPixmap(
             icon("shield", "#accaff" if self.dark else "#3568c7").pixmap(17, 17)
         )
@@ -96,12 +93,14 @@ class Appearance:
         root.update()
 
         self.flip_button.setProperty("glyph", "light" if self.dark else "dark")
+        self.home_switch.setProperty("glyph", "light" if self.dark else "dark")
+        self.home.hero.update()
         from visual import polish
 
         self.setStyleSheet(
             stylesheet(self.dark)
             + layout_css(self.design, self.dark)
-            + polish(self.dark, self.design)
+            + polish(self.dark, self.design, self.accent)
         )
         self.retint()
         self.style_paper()

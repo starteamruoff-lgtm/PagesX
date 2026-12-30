@@ -148,6 +148,30 @@ class Versions(QDialog):
             self.preview.setPlainText(
                 contents[:80000] + ("\n…" if len(contents) > 80000 else "")
             )
+            from PySide6.QtWidgets import QTextEdit
+            from PySide6.QtGui import QTextCursor, QColor
+
+            marks = []
+            if self.compare.isChecked():
+                block = self.preview.document().begin()
+                while block.isValid():
+                    value = block.text()
+                    if value.startswith(("+", "-")) and not value.startswith(
+                        ("+++", "---")
+                    ):
+                        item = QTextEdit.ExtraSelection()
+                        item.cursor = QTextCursor(block)
+                        item.cursor.movePosition(
+                            QTextCursor.EndOfBlock, QTextCursor.KeepAnchor
+                        )
+                        item.format.setBackground(
+                            QColor(48, 180, 132, 55)
+                            if value[0] == "+"
+                            else QColor(232, 85, 97, 55)
+                        )
+                        marks.append(item)
+                    block = block.next()
+            self.preview.setExtraSelections(marks)
             self.restore.setEnabled(True)
         except Exception as exc:
             self.preview.setPlainText(str(exc))
@@ -277,6 +301,10 @@ class Recovery:
                 f"  Восстановить черновики ({count})"
                 if count
                 else "  История изменений"
+            )
+            self.home.history.setAccessibleName(self.home.history.text().strip())
+            self.home.history.setToolTip(
+                self.home.history.text().strip() + "   Ctrl+Alt+H"
             )
             self.home.history.setObjectName("primary" if count else "link")
             self.home.history.style().unpolish(self.home.history)

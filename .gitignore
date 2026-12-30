@@ -22,6 +22,7 @@ Thumbs.db
 
 *.AppImage
 *.exe
+*.msix
 wheels/
 runtime.tar.gz
 runtime-x86_64

@@ -103,4 +103,4 @@ if __name__ == "__main__":
             ],
             check=True,
         )
-        combine(args.runtime, tmp / "fs", Path("PagesX-1.0.0-Linux-x86_64.AppImage"))
+        combine(args.runtime, tmp / "fs", Path("PagesX-1.1.0-Linux-x86_64.AppImage"))

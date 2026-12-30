@@ -10,6 +10,10 @@ from glass import Canvas, Lens
 ROOT = Path(__file__).resolve().parent / "assets"
 BLUE = "#226ff5"
 ICONS = {
+    "forward": "M9 5L16 12L9 19",
+    "home": "M3 11L12 3L21 11V20H15V14H9V20H3Z",
+    "history": "M3 12A9 9 0 1 1 5 18M3 5V12H10M12 7V12L16 14",
+    "cmd": "M9 9H6A3 3 0 1 1 9 6V18A3 3 0 1 1 6 15H18A3 3 0 1 1 15 18V6A3 3 0 1 1 18 9H9",
     "settings": "M4 7H9M13 7H20M4 17H12M16 17H20 M13 7A2.5 2.5 0 1 1 8 7A2.5 2.5 0 1 1 13 7 M16 17A2.5 2.5 0 1 1 11 17A2.5 2.5 0 1 1 16 17",
     "light": "M16.5 12A4.5 4.5 0 1 1 7.5 12A4.5 4.5 0 1 1 16.5 12M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.5 6.5M17.5 17.5L19 19M5 19L6.5 17.5M17.5 6.5L19 5",
     "dark": "M20 15.5A9 9 0 0 1 8.5 4A9.1 9.1 0 1 0 20 15.5Z",
@@ -76,7 +80,7 @@ def button(key="", title="", cb=None, tip="", name="", color="#454f64"):
     w = QPushButton(title)
     w.setObjectName(name)
     w.setCursor(Qt.PointingHandCursor)
-    w.setFocusPolicy(Qt.NoFocus)
+    w.setFocusPolicy(Qt.TabFocus)
     w.setFixedHeight(32)
     if key:
         w.setProperty("glyph", key)
@@ -117,9 +121,9 @@ def scroller(w, top=25):
 
 def shadow(w):
     effect = QGraphicsDropShadowEffect(w)
-    effect.setBlurRadius(23)
+    effect.setBlurRadius(31)
     effect.setOffset(0, 4)
-    effect.setColor(QColor(48, 64, 100, 38))
+    effect.setColor(QColor(39, 38, 90, 29))
     w.setGraphicsEffect(effect)
 
 
@@ -130,4 +134,72 @@ class Drop(QComboBox):
         icon("down", "#8094ad", 16).paint(
             p, QRect(self.width() - 22, (self.height() - 16) // 2, 16, 16)
         )
+        p.end()
+
+
+class ModeButton(QAbstractButton):
+    def __init__(self, owner, key, title):
+        super().__init__()
+        self.owner = owner
+        self.key = key
+        self.count = 0
+        self.setText(title)
+        self.setAccessibleName(title)
+        self.setCheckable(True)
+        self.setFixedHeight(62)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def set_count(self, n):
+        self.count = n
+        self.setToolTip(self.text() + " · " + str(n))
+        self.update()
+
+    def enterEvent(self, e):
+        self.update()
+
+    def leaveEvent(self, e):
+        self.update()
+
+    def paintEvent(self, e):
+        from design import ACCENTS
+
+        _, primary, ink, tint, shade, light = ACCENTS[self.owner.accent]
+        d = self.owner.dark
+        focus = self.hasFocus() or self.underMouse()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        selected = self.isChecked()
+        active = light if d else ink
+        fg = active if selected or focus else ("#d5d4e5" if d else "#42475f")
+        normal = "#2a2b3c" if d else "#ffffff"
+        fill = (shade if d else tint) if selected else normal
+        p.setBrush(QColor(fill))
+        p.setPen(
+            QPen(
+                QColor(
+                    active
+                    if focus
+                    else (fill if selected else ("#373849" if d else "#e5e5ee"))
+                ),
+                1,
+            )
+        )
+        p.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 11, 11)
+        icon(self.key, fg, 21).paint(p, QRect((self.width() - 21) // 2, 9, 21, 21))
+        f = QFont("Inter")
+        f.setPixelSize(12)
+        f.setWeight(QFont.DemiBold if selected else QFont.Medium)
+        p.setFont(f)
+        p.setPen(QColor(fg))
+        p.drawText(QRect(0, 32, self.width(), 22), Qt.AlignCenter, self.text())
+        if self.count:
+            f.setPixelSize(10)
+            p.setFont(f)
+            p.drawText(
+                QRect(self.width() - 30, 6, 25, 17),
+                Qt.AlignCenter,
+                str(self.count) if self.count < 100 else "99+",
+            )
         p.end()

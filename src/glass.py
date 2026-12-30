@@ -44,68 +44,30 @@ class Canvas(QFrame):
         scale = key[2]
         self.scene = QPixmap(int(w * scale), int(h * scale))
         self.scene.setDevicePixelRatio(scale)
-        self.scene.fill(QColor("#0d1226" if d else "#d2e6fe"))
+        self.scene.fill(QColor("#242337" if d else "#e9e9fc"))
         p = QPainter(self.scene)
-        p.setRenderHint(QPainter.Antialiasing)
         p.scale(w / 1200, h / 840)
-        wash(p, 260, 120, 680, "#384383" if d else "#f7ffff")
-        wash(p, 1130, 150, 540, "#115291" if d else "#72cffc")
-        wash(p, 20, 766, 508, "#753296" if d else "#f5adfa")
-        wash(p, 1120, 736, 632, "#473493" if d else "#9694ff")
-        p.setPen(Qt.NoPen)
-        # Layered translucent folds leave a sharp rim outside the glass.
-        for points, colors in [
-            (
-                (-80, 260, 238, 364, 82, 810, 560, 870),
-                ("#007576ff", "#c9764be6", "#793b86ff")
-                if d
-                else ("#00e7cefe", "#bd8990ff", "#beeeacfd"),
-            ),
-            (
-                (-80, 760, 310, 735, 100, 330, 770, 165),
-                ("#d58b39c5", "#ac3c8bff", "#004858ed")
-                if d
-                else ("#ece895ec", "#ab82c2ff", "#009dfafa"),
-            ),
-            (
-                (1240, 210, 1090, 282, 1235, 553, 780, 636),
-                ("#a763eaff", "#b45277f8", "#07555ae6")
-                if d
-                else ("#76ffffff", "#d284ccff", "#108284ff"),
-            ),
-            (
-                (1260, 442, 1040, 524, 1220, 736, 855, 862),
-                ("#e6ad89ff", "#af6e48ee", "#102d54ed")
-                if d
-                else ("#c4fce5ff", "#b3d593ff", "#006b66fe"),
-            ),
-        ]:
-            x, y, *rest = points
-            path = QPainterPath(QPointF(x, y))
-            path.cubicTo(*rest)
-            edge = QPainterPath(path)
-            path.lineTo(x, 905)
-            path.closeSubpath()
-            p.fillPath(path, fade(x, y, rest[-2], rest[-1], *colors))
-            p.strokePath(edge, QPen(QColor(255, 255, 255, 28 if d else 70), 1.2))
+        wash(p, 260, 150, 650, "#32315c" if d else "#f8f6ff")
+        wash(p, 1110, 60, 510, "#3b3062" if d else "#cfcbfa")
+        wash(p, 1050, 832, 590, "#334463" if d else "#c1d9fa")
         p.end()
-        self.frost = self.scene.scaled(
-            max(2, w // 28),
-            max(2, h // 28),
-            Qt.IgnoreAspectRatio,
-            Qt.SmoothTransformation,
-        )
+        self.frost = self.scene
 
     def paintEvent(self, event):
         style = getattr(self.window(), "design", "macos")
+        if getattr(self.window(), "at_home", False):
+            p = QPainter(self)
+            p.fillRect(self.rect(), QColor("#181923" if self.dark else "#f8f9fd"))
+            p.end()
+            return
         if style != "macos":
             p = QPainter(self)
             p.setRenderHint(QPainter.Antialiasing)
             p.setPen(Qt.NoPen)
             if style == "windows":
-                p.fillRect(self.rect(), QColor("#111822" if self.dark else "#ebeff5"))
+                p.fillRect(self.rect(), QColor("#151620" if self.dark else "#eff0f6"))
             else:
-                p.setBrush(QColor("#151821" if self.dark else "#eeedf4"))
+                p.setBrush(QColor("#161622" if self.dark else "#efedf6"))
                 rad = 0 if self.window().isMaximized() else 13
                 p.drawRoundedRect(self.rect(), rad, rad)
             p.end()
@@ -148,28 +110,12 @@ class Lens(QFrame):
             return
         style = getattr(self.window(), "design", "macos")
         if style != "macos":
-            p = QPainter(self)
-            p.setRenderHint(QPainter.Antialiasing)
-            win = style == "windows"
-            if self.objectName() == "side":
-                bg = (
-                    ("#292b30" if root.dark else "#fcfdff")
-                    if win
-                    else ("#342f3d" if root.dark else "#faf9fc")
-                )
-            elif self.objectName() == "actionbar":
-                p.end()
+            if self.objectName() == "actionbar":
                 return
-            else:
-                bg = (
-                    ("#2d3036" if root.dark else "#ffffff")
-                    if win
-                    else ("#35333e" if root.dark else "#faf9fc")
-                )
-            p.setBrush(QColor(bg))
-            p.setPen(QPen(QColor(132, 137, 156, 40), 1))
-            radius = 0 if win else 10
-            p.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), radius, radius)
+            p = QPainter(self)
+            p.fillRect(self.rect(), QColor("#1d1e2a" if root.dark else "#ffffff"))
+            p.setPen(QColor("#343544" if root.dark else "#e5e6f0"))
+            p.drawLine(0, 0, self.width(), 0)
             p.end()
             return
         root.artwork()

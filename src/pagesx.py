@@ -3,8 +3,34 @@ import sys, csv, io, re, traceback
 from pathlib import Path
 from ui import *
 from engine import Book, ANCHOR
+from commands import palette
+from landscape import logo as logo_pixmap
 
 DEMO = ROOT / "Iceland.pages"
+
+
+class TitleLabel(QLabel):
+    def __init__(self):
+        super().__init__()
+        self.setTextFormat(Qt.PlainText)
+
+    def minimumSizeHint(self):
+        return QSize(60, 24)
+
+    def sizeHint(self):
+        return QSize(
+            min(370, self.fontMetrics().horizontalAdvance(self.text()) + 3), 24
+        )
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setPen(self.palette().color(QPalette.WindowText))
+        p.drawText(
+            self.rect(),
+            Qt.AlignLeft | Qt.AlignVCenter,
+            self.fontMetrics().elidedText(self.text(), Qt.ElideMiddle, self.width()),
+        )
+        p.end()
 
 
 class Header(QFrame):
@@ -18,7 +44,7 @@ class Header(QFrame):
 
 
 from theme import Appearance
-from design import Layouts, DEFAULT, STYLES, Preferences
+from design import Layouts, DEFAULT, STYLES, Preferences, ACCENTS
 
 
 from workspace import Workspace
@@ -36,9 +62,15 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.at_home = False
         self.settings = QSettings("PagesX", "PagesX")
         self.recent = [] if testing else self.settings.value("recent", [], type=list)
+        self.accent = "iris" if testing else self.settings.value("accent", "iris")
+        if self.accent not in ACCENTS:
+            self.accent = "iris"
+        self.panel_art = (
+            True if testing else self.settings.value("panel_art", True, type=bool)
+        )
         self.book = Book()
         self.title = "PagesX"
-        self.setWindowIcon(QIcon(str(ROOT / "icon.png")))
+        self.setWindowIcon(QIcon(logo_pixmap(128)))
         self.setWindowFlags(
             Qt.Window
             | Qt.FramelessWindowHint
@@ -78,14 +110,13 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.side_layout = side
         side.addWidget(lights)
         w, l = box(False, (6, 3, 4, 0), 10)
-        logo = QLabel()
-        logo.setPixmap(
-            QPixmap(str(ROOT / "icon.png")).scaled(
-                38, 38, Qt.KeepAspectRatio, Qt.SmoothTransformation
-            )
+        brand = button(
+            "", "  PagesX", self.show_home, "На главную   Ctrl+Shift+H", "wordmark"
         )
-        l.addWidget(logo)
-        l.addWidget(label("PagesX", "brand"))
+        brand.setIcon(QIcon(logo_pixmap(96)))
+        brand.setIconSize(QSize(33, 33))
+        brand.setFixedHeight(42)
+        l.addWidget(brand)
         l.addStretch()
         l.addWidget(
             button(
@@ -104,10 +135,13 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         )
         op.setFixedHeight(42)
         side.addWidget(op)
-        side.addSpacing(30)
+        side.addSpacing(25)
         side.addWidget(label("ДОКУМЕНТ", "section"))
         side.addSpacing(7)
         self.nav = []
+        grid = QGridLayout()
+        grid.setSpacing(7)
+        side.addLayout(grid)
         for i, (key, name) in enumerate(
             [
                 ("paper", "Редактор"),
@@ -116,11 +150,9 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
                 ("table", "Таблицы"),
             ]
         ):
-            b = button(key, "  " + name, lambda i=i: self.select(i), name, "nav", BLUE)
-            b.setFixedHeight(39)
-            b.setCheckable(True)
-            side.addWidget(b)
-            side.addSpacing(3)
+            b = ModeButton(self, key, name)
+            b.clicked.connect(lambda _, i=i: self.select(i))
+            grid.addWidget(b, i // 2, i % 2)
             self.nav.append(b)
         side.addSpacing(15)
         side.addWidget(line())
@@ -128,17 +160,19 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.sidebar_content(side)
         right, column = box(True)
         row.addWidget(right, 1)
-        header = Header()
-        header.setFixedHeight(65)
+        self.header = header = Header()
+        header.setFixedHeight(63)
         header.setObjectName("header")
         self.header_layout = bar = QHBoxLayout(header)
         bar.setContentsMargins(11, 0, 8, 0)
         bar.setSpacing(6)
         bar.addWidget(button("panel", "", self.toggle, "Боковая панель   Ctrl+\\"))
+        bar.addWidget(button("home", "", self.show_home, "На главную   Ctrl+Shift+H"))
         bar.addSpacing(4)
         bar.addWidget(line(True))
         bar.addSpacing(6)
-        self.name = label("", "name")
+        self.name = TitleLabel()
+        self.name.setObjectName("name")
         self.name.setMinimumWidth(60)
         self.name.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         bar.addWidget(self.name)
@@ -166,6 +200,8 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.save_button = actions.itemAt(1).widget()
         self.save_button.setText(" Сохранить")
         self.save_button.setFixedWidth(124)
+        self.save_button.setObjectName("soft")
+        self.save_button.setFixedHeight(37)
         actions.addWidget(self.sheet_color)
         actions.addSpacing(2)
         self.export_button = button(
@@ -177,6 +213,27 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.edit_header = [
             bar.itemAt(i).widget() for i in range(bar.count()) if bar.itemAt(i).widget()
         ]
+        self.home_brand = button("", "  PagesX", self.info, "О PagesX", "wordmark")
+        self.home_brand.setIcon(QIcon(logo_pixmap(96)))
+        self.home_brand.setIconSize(QSize(34, 34))
+        self.home_brand.setFixedHeight(45)
+        bar.insertWidget(0, self.home_brand)
+        self.quick = button(
+            "cmd",
+            "  Команды    Ctrl+K",
+            lambda: palette(self),
+            "Быстрые команды   Ctrl+K",
+            "cmd",
+        )
+        self.quick.setFixedHeight(36)
+        self.quick.setFocusPolicy(Qt.TabFocus)
+        self.home_switch = button("dark", "", self.flip, "Сменить тему   Ctrl+Shift+D")
+        bar.addWidget(self.quick)
+        bar.addSpacing(7)
+        bar.addWidget(self.home_switch)
+        self.home_items = [self.quick, self.home_switch, self.home_brand]
+        for b in self.home_items:
+            b.hide()
         self.home_settings = button(
             "settings", " Настройки", self.preferences, "Настройки   Ctrl+,", "link"
         )
@@ -186,7 +243,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         column.addWidget(header)
         column.addSpacing(1)
         self.toolbar, tools = box(False, (12, 0, 16, 0), 3, "tools")
-        self.toolbar.setFixedHeight(49)
+        self.toolbar.setFixedHeight(54)
         self.paper = Paper()
         self.undo = button("undo", "", self.paper.undo, "Отменить   Ctrl+Z")
         self.redo = button("redo", "", self.paper.redo, "Повторить   Ctrl+Y")
@@ -292,6 +349,13 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.stack = QStackedWidget()
         column.addWidget(self.stack, 1)
         self.scroll = scroller(self.paper)
+        self.progress = QProgressBar()
+        self.progress.setObjectName("readingProgress")
+        self.progress.setFixedHeight(3)
+        self.progress.setTextVisible(False)
+        self.progress.setRange(0, 1000)
+        self.progress.hide()
+        column.insertWidget(column.indexOf(self.stack), self.progress)
         self.stack.addWidget(self.scroll)
         shadow(self.paper)
         for _ in range(3):
@@ -312,8 +376,12 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
                 "link",
             )
         )
+        fl.addWidget(
+            button("cmd", "", lambda: palette(self), "Быстрые команды   Ctrl+K")
+        )
         fl.addWidget(self.shield)
-        fl.addWidget(label("Локальный режим", "small"))
+        self.local_label = label("На устройстве", "small")
+        fl.addWidget(self.local_label)
         fl.addWidget(button("info", "", self.info, "О PagesX"))
         grip = QSizeGrip(self)
         fl.addWidget(grip, 0, Qt.AlignBottom)
@@ -335,6 +403,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.paper.redoAvailable.connect(self.redo.setEnabled)
         self.paper.document().modificationChanged.connect(self.update_status)
         for keys, cb in [
+            ("Ctrl+K", lambda: palette(self)),
             ("Ctrl+N", lambda: self.open(None)),
             ("Ctrl+O", self.choose),
             ("Ctrl+Alt+O", self.choose_package),
@@ -374,6 +443,12 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.stack.setCurrentWidget(self.home)
         for w in self.edit_header + [self.toolbar, self.foot]:
             w.hide()
+        self.header.setProperty("welcome", True)
+        self.header.setFixedHeight(76)
+        self.header.style().polish(self.header)
+        for b in self.home_items:
+            b.show()
+        self.centralWidget().update()
         self.home_settings.show()
         self.home.recent.setVisible(bool(self.recent))
         self.setWindowTitle("PagesX")
@@ -384,9 +459,15 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         if not self.at_home:
             return
         self.at_home = False
+        self.header.setProperty("welcome", False)
+        self.header.setFixedHeight(63)
+        self.header.style().polish(self.header)
+        for b in self.home_items:
+            b.hide()
         for w in self.edit_header + [self.foot]:
             if w is not self.back and w is not self.badge:
                 w.show()
+        self.centralWidget().update()
         self.home_settings.hide()
         if self.width() >= 1095:
             self.toggle()
@@ -417,8 +498,8 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
     def info(self):
         QMessageBox.information(
             self,
-            "PagesX 1.0.0",
-            "PagesX   •   1.0.0\n\nДокументы обрабатываются на этом компьютере. Перетащите файл .pages в окно или нажмите Ctrl+O.\n\nCtrl+S сохраняет отдельную копию. Сложная вёрстка, формулы и шрифты могут отличаться. «Оригинал» показывает встроенную миниатюру, если она есть.\n\nPySide6 / Qt 6.8.3 (LGPLv3), python-pages (MIT, Yuki Tamura), python-docx. Лицензии включены в комплект.",
+            "PagesX 1.1.0",
+            "PagesX   •   1.1.0\n\nДокументы обрабатываются на этом компьютере. Перетащите файл .pages в окно или нажмите Ctrl+O.\n\nCtrl+S сохраняет отдельную копию. Сложная вёрстка, формулы и шрифты могут отличаться. «Оригинал» показывает встроенную миниатюру, если она есть.\n\nPySide6 / Qt 6.8.3 (LGPLv3), python-pages (MIT, Yuki Tamura), python-docx. Лицензии включены в комплект.",
         )
 
     def sync(self, fmt):
@@ -558,14 +639,9 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
                 else "Открыто локально"
             )
         )
-        self.name.setText(
-            self.fontMetrics().elidedText(
-                self.title + ("   •" if dirty else ""),
-                Qt.ElideMiddle,
-                max(180, self.width() - 610),
-            )
-        )
-        self.setWindowTitle(self.title + " — PagesX 1.0.0")
+        self.name.setToolTip(self.title)
+        self.name.setText(self.title + ("   •" if dirty else ""))
+        self.setWindowTitle(self.title + " — PagesX 1.1.0")
 
     def can_leave(self):
         if not self.paper.document().isModified():
@@ -654,12 +730,8 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             )
             self.mode.setToolTip(self.mode.text())
             self.mode.setVisible(bool(b.note))
-            self.nav[2].setText(
-                "  Изображения" + (f"  ·  {len(b.media)}" if b.media else "")
-            )
-            self.nav[3].setText(
-                "  Таблицы" + (f"  ·  {len(b.tables)}" if b.tables else "")
-            )
+            self.nav[2].set_count(len(b.media))
+            self.nav[3].set_count(len(b.tables))
             self.select(0)
             self.retint()
             self.hide_find()
@@ -681,6 +753,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         for idx, b in enumerate(self.nav):
             b.setChecked(idx == i)
         self.toolbar.setVisible(i == 0 and not self.reading)
+        self.progress.setVisible(i == 0 and self.reading)
         if i == 0:
             self.stack.setCurrentIndex(0)
             return

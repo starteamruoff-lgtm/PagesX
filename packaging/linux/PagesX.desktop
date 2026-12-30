@@ -9,4 +9,4 @@ Terminal=false
 Categories=Office;WordProcessor;
 MimeType=application/vnd.apple.pages;application/x-iwork-pages-sffpages;
 StartupWMClass=PagesX
-X-AppImage-Version=1.0.0
+X-AppImage-Version=1.1.0

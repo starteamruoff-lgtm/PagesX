@@ -22,7 +22,8 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QFrame,
 )
-from ui import button, box, label
+from ui import button, box, label, icon
+from PySide6.QtWidgets import QApplication
 
 STYLES = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
 DEFAULT = (
@@ -32,6 +33,43 @@ DEFAULT = (
     if sys.platform == "darwin"
     else "linux"
 )
+
+
+ACCENTS = {
+    "iris": ("Ирис", "#6454dc", "#5743bf", "#e9e6ff", "#39335c", "#c6bdff"),
+    "ocean": ("Океан", "#2463c4", "#154ea7", "#e0ecff", "#263962", "#aacaff"),
+    "jade": ("Нефрит", "#07786e", "#046a63", "#d7f3ed", "#13463f", "#89e0cc"),
+    "coral": ("Коралл", "#b64758", "#a4394b", "#ffe3e5", "#59313e", "#ffb5c3"),
+    "ink": ("Графит", "#42475d", "#353b54", "#e5e7ee", "#3a4052", "#d5d9f3"),
+}
+
+
+class Swatch(QAbstractButton):
+    def __init__(self, key):
+        super().__init__()
+        self.key = key
+        self.setCheckable(True)
+        self.setToolTip(ACCENTS[key][0])
+        self.setAccessibleName(self.toolTip())
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFixedSize(38, 38)
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        tint = QColor(ACCENTS[self.key][1])
+        p.setPen(Qt.NoPen)
+        p.setBrush(tint)
+        p.drawEllipse(QPointF(19, 19), 13, 13)
+        if self.isChecked():
+            p.setPen(QPen(QColor("white"), 2.2, Qt.SolidLine, Qt.RoundCap))
+            p.drawLine(13, 19, 17, 23)
+            p.drawLine(17, 23, 25, 15)
+        if self.hasFocus() or self.isChecked():
+            p.setBrush(Qt.NoBrush)
+            p.setPen(QPen(tint, 1.8))
+            p.drawEllipse(QPointF(19, 19), 16.7, 16.7)
+        p.end()
 
 
 class Sample(QAbstractButton):
@@ -47,10 +85,10 @@ class Sample(QAbstractButton):
         self.setAccessibleName(self.text())
 
     def paintEvent(self, event):
-        d = self.window().night
+        d = self.window().sample_dark
         mac = self.key == "macos"
         win = self.key == "windows"
-        accent = "#5caaff" if d else "#136ce3"
+        accent = ACCENTS[self.window().sample_accent][5 if d else 1]
         fg = "#eff4ff" if d else "#19233b"
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
@@ -74,9 +112,7 @@ class Sample(QAbstractButton):
         panel(15, 14, 130, 78, radius, "#273147" if d else "#f9fbff")
         panel(17, 29, 126, 60, radius, "#161d2e" if d else "#e1e9fa")
         panel(17, 29, 35, 60, radius, "#344662" if d else "#f1f6fc")
-        panel(
-            20, 35, 28, 8, 2, "#4582ef" if win else "#9661db" if not mac else "#588aff"
-        )
+        panel(20, 35, 28, 8, 2, ACCENTS[self.window().sample_accent][1])
         for y in range(49, 70, 7):
             panel(21, y, 20, 2, 1, "#98aacc")
         panel(66, 35, 61, 51, 3, "#445067" if d else "white")
@@ -111,40 +147,16 @@ class Sample(QAbstractButton):
 class Preferences(QDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.night = window.dark
+        self.night = self.sample_dark = window.dark
+        self.sample_accent = window.accent
         self.setWindowTitle("Настройки PagesX")
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
         self.setModal(True)
-        fg, sub, bg, fill, accent = (
-            ("#f2f5ff", "#afbcd4", "#192032", "#282f44", "#91bdff")
-            if window.dark
-            else ("#18233b", "#55637e", "#f8faff", "#e8eef8", "#0b60d9")
-        )
-        self.setStyleSheet(
-            """
-        QDialog {background:%bg}
-        QLabel,QCheckBox {color:%fg}
-        QLabel#muted {color:%sub;font-size:13px}
-        QLabel#legend {font-size:15px;font-weight:600}
-        QPushButton {border-radius:8px;background:%fill;color:%fg;padding:6px 12px}
-        QPushButton:checked {background:%fill;color:%accent;border:2px solid %accent;font-weight:600}
-        QPushButton:hover {border:1px solid %accent}
-        QPushButton#apply {background:#176adc;color:white;font-weight:600}
-        QPushButton#apply:hover {background:#125ccb}
-        QCheckBox::indicator {width:17px;height:17px}
-        """.replace("%bg", bg)
-            .replace("%fg", fg)
-            .replace("%fill", fill)
-            .replace("%sub", sub)
-            .replace("%accent", accent)
-        )
         layout = QVBoxLayout(self)
         layout.setSpacing(10)
-        layout.setContentsMargins(25, 20, 25, 22)
+        layout.setContentsMargins(26, 23, 26, 22)
         layout.addWidget(label("Оформление", "heading"))
-        layout.addWidget(
-            label("Выберите расположение кнопок и стиль панелей.", "muted")
-        )
+        layout.addWidget(label("Расположение кнопок окна", "muted"))
         self.designs = QButtonGroup(self)
         samples = QHBoxLayout()
         samples.setSpacing(14)
@@ -168,7 +180,9 @@ class Preferences(QDialog):
             ("auto", "Как в системе"),
             ("dark", "Тёмная"),
         ):
-            b = QPushButton(text)
+            b = QPushButton(
+                icon(name, "#afa4ff" if self.night else "#565873"), "  " + text
+            )
             b.setProperty("value", name)
             b.setCheckable(True)
             b.setAutoDefault(False)
@@ -177,6 +191,22 @@ class Preferences(QDialog):
             choices.addWidget(b, 1)
             b.setChecked(name == window.choice)
         layout.addLayout(choices)
+        self.themes.buttonClicked.connect(self.sample_changed)
+        layout.addSpacing(6)
+        accents = QHBoxLayout()
+        accents.addWidget(label("Цвет акцента", "legend"))
+        accents.addStretch()
+        self.accents = QButtonGroup(self)
+        for key in ACCENTS:
+            swatch = Swatch(key)
+            self.accents.addButton(swatch)
+            swatch.setChecked(window.accent == key)
+            accents.addWidget(swatch)
+        self.accents.buttonClicked.connect(self.sample_changed)
+        layout.addLayout(accents)
+        self.panel_art = QCheckBox("Пейзаж на боковой панели")
+        self.panel_art.setChecked(window.panel_art)
+        layout.addWidget(self.panel_art)
         self.paper = QCheckBox("Оставлять бумагу белой в тёмной теме")
         self.paper.setChecked(window.white_sheet)
         layout.addWidget(self.paper)
@@ -197,10 +227,47 @@ class Preferences(QDialog):
                 b.setDefault(True)
                 b.setObjectName("apply")
 
+        self.sample_changed()
+
+    def sample_changed(self, *args):
+        mode = self.themes.checkedButton().property("value")
+        self.sample_dark = mode == "dark" or (
+            mode == "auto"
+            and QApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
+        )
+        self.sample_accent = self.accents.checkedButton().key
+        for button_ in self.designs.buttons():
+            button_.update()
+        fg, sub, bg, fill = (
+            ("#f2f1ff", "#b5b6d4", "#1e1f2c", "#2b2d42")
+            if self.night
+            else ("#222238", "#65657f", "#fafafe", "#eef0f7")
+        )
+        _, accent, active, tint, shade, light = ACCENTS[self.sample_accent]
+        self.setStyleSheet(
+            """
+            QDialog {background:%bg}
+            QLabel,QCheckBox {color:%fg}
+            QLabel#muted {color:%sub;font-size:13px}
+            QLabel#legend {font-size:15px;font-weight:600}
+            QPushButton {border-radius:10px;background:%fill;color:%fg;padding:6px 12px}
+            QPushButton:checked {background:%selected;color:%active;border:1px solid %active;font-weight:600}
+            QPushButton:hover {border:1px solid %active}
+            QPushButton#apply {background:%accent;color:white;font-weight:600}
+            QCheckBox::indicator {width:17px;height:17px}
+            """.replace("%bg", bg)
+            .replace("%fg", fg)
+            .replace("%fill", fill)
+            .replace("%sub", sub)
+            .replace("%selected", shade if self.night else tint)
+            .replace("%active", light if self.night else active)
+            .replace("%accent", accent)
+        )
+
     def describe(self):
         self.hint.setText(
             {
-                "windows": "Кнопки справа, прямые панели и синий акцент.",
+                "windows": "Системная рамка Windows и кнопки окна справа.",
                 "linux": "Круглые кнопки справа и оформление в стиле GNOME.",
                 "macos": "Цветные кнопки слева и полупрозрачные панели.",
             }[self.designs.checkedButton().key]
@@ -210,7 +277,10 @@ class Preferences(QDialog):
         self.designs.buttons()[list(STYLES).index(DEFAULT)].setChecked(True)
         self.themes.buttons()[1].setChecked(True)
         self.paper.setChecked(False)
+        self.accents.buttons()[0].setChecked(True)
+        self.panel_art.setChecked(True)
         self.describe()
+        self.sample_changed()
 
 
 class Caption(QAbstractButton):
@@ -324,6 +394,11 @@ class Layouts:
     def preferences(self):
         dlg = Preferences(self)
         if dlg.exec() == QDialog.Accepted:
+            self.accent = dlg.accents.checkedButton().key
+            self.panel_art = dlg.panel_art.isChecked()
+            if not self.testing:
+                self.settings.setValue("accent", self.accent)
+                self.settings.setValue("panel_art", self.panel_art)
             self.apply_preferences(
                 dlg.designs.checkedButton().key,
                 dlg.themes.checkedButton().property("value"),

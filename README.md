@@ -1,10 +1,10 @@
-# PagesX
+# PagesX 1.1 · предварительная сборка
 
 Открывайте и редактируйте документы Apple Pages на **Windows и Linux**. Приложение работает локально, без Apple ID и загрузки документов в облако. Интерфейс на русском языке.
 
-**[Скачать для Windows x64](https://github.com/starteamruoff-lgtm/PagesX/releases/download/v1.0.0/PagesX-1.0.0-Windows-x64.exe)**　·　**[Скачать для Linux x86-64](https://github.com/starteamruoff-lgtm/PagesX/releases/download/v1.0.0/PagesX-1.0.0-Linux-x86_64.AppImage)**　·　[Все файлы 1.0](https://github.com/starteamruoff-lgtm/PagesX/releases/tag/v1.0.0)
+[Опубликованные версии PagesX](https://github.com/starteamruoff-lgtm/PagesX/releases)
 
-![Редактор в Windows](docs/screenshots/windows-light.png)
+![Стартовый экран](docs/screenshots/home-night.png)
 
 ## Начало работы
 
@@ -13,6 +13,7 @@
 | Возможность | Как воспользоваться |
 | --- | --- |
 | История и восстановление | Ctrl+Alt+H открывает версии, сравнение текста и настройки автосохранения |
+| Быстрые команды | Ctrl+K открывает поиск действий по названию |
 | Режим чтения | F9 скрывает панели редактирования |
 | Поиск и замена | Ctrl+F и Ctrl+H |
 | Копия документа | Ctrl+S создаёт отдельную копию .pages |
@@ -23,6 +24,8 @@
 <summary>Стартовый экран, история изменений и другие оформления</summary>
 
 ![Старт](docs/screenshots/start.png)
+![Редактор](docs/screenshots/windows-light.png)
+![Команды](docs/screenshots/commands.png)
 ![История](docs/screenshots/history.png)
 ![Linux](docs/screenshots/linux-dark.png)
 ![macOS](docs/screenshots/macos-dark.png)
@@ -33,8 +36,9 @@
 
 - [Запуск, редактирование, восстановление и горячие клавиши](docs/GUIDE.md)
 - [Форматы Pages и ограничения](docs/COMPATIBILITY.md)
+- [Подготовка пакета Microsoft Store](docs/WINDOWS_STORE.md)
 - [Подписи и SHA-256](docs/SIGNING.md)
 - [Структура проекта, запуск из исходников и тесты](docs/BUILD.md)
-- [Изменения в 1.0](docs/RELEASE.md) · [Сторонние компоненты](licenses/NOTICE.txt) · [Сообщить об ошибке](https://github.com/starteamruoff-lgtm/PagesX/issues)
+- [Изменения в 1.1](docs/RELEASE.md) · [Сторонние компоненты](licenses/NOTICE.txt) · [Сообщить об ошибке](https://github.com/starteamruoff-lgtm/PagesX/issues)
 
 PagesX предназначен для основного текста и доступных вложений. Сложная вёрстка может измениться. Сохраните оригинал и проверьте важные копии в Apple Pages. Автосохранение включено по умолчанию и хранит локальные копии исходников. Сертификат проекта самоподписанный, Windows может показать предупреждение. Приложение для Windows и Linux разработано независимо от Apple.
