@@ -1,10 +1,10 @@
-# PagesX 1.1.0
+# PagesX 1.2.0
 
-[English](README.md) · **Русский**
+[Сайт проекта](https://starteamruoff-lgtm.github.io/PagesX/?lang=ru) · [English](README.md) · **Русский**
 
-Открывайте и редактируйте документы Apple Pages на **Windows и Linux**. Приложение работает локально, без Apple ID и загрузки документов в облако. Интерфейс на русском языке.
+Открывайте и редактируйте документы Apple Pages на **Windows и Linux**. Приложение работает локально, без Apple ID и загрузки документов в облако. В настройках (Ctrl+,) можно переключать русский и английский без закрытия документа.
 
-**[Скачать для Windows x64](https://github.com/starteamruoff-lgtm/PagesX/releases/download/v1.1.0/PagesX-1.1.0-Windows-x64.exe)** · **[Скачать для Linux x86-64](https://github.com/starteamruoff-lgtm/PagesX/releases/download/v1.1.0/PagesX-1.1.0-Linux-x86_64.AppImage)** · [Все выпуски](https://github.com/starteamruoff-lgtm/PagesX/releases)
+**[Скачать для Windows x64](https://github.com/starteamruoff-lgtm/PagesX/releases/download/v1.2.0/PagesX-1.2.0-Windows-x64.exe)** · **[Скачать для Linux x86-64](https://github.com/starteamruoff-lgtm/PagesX/releases/download/v1.2.0/PagesX-1.2.0-Linux-x86_64.AppImage)** · [Все выпуски](https://github.com/starteamruoff-lgtm/PagesX/releases)
 
 ![Стартовый экран](docs/screenshots/home-night.png)
 
@@ -35,6 +35,8 @@
 
 </details>
 
+[Отправить отзыв](https://github.com/starteamruoff-lgtm/PagesX/issues/new/choose) · [Конфиденциальность](https://starteamruoff-lgtm.github.io/PagesX/privacy.html#ru) · [Проверки Windows и Linux](https://github.com/starteamruoff-lgtm/PagesX/actions/workflows/build.yml)
+
 ## Лицензия
 
 Собственный код и документация PagesX распространяются по [лицензии MIT](LICENSE). Сторонние библиотеки, шрифты и другие компоненты сохраняют свои лицензии. Подробности приведены в [перечне компонентов](licenses/NOTICE.txt) и [лицензии python-pages](src/pages/LICENSE).
@@ -46,6 +48,6 @@
 - [Подготовка пакета Microsoft Store](docs/WINDOWS_STORE.md)
 - [Подписи и SHA-256](docs/SIGNING.md)
 - [Структура проекта, запуск из исходников и тесты](docs/BUILD.md)
-- [Изменения в 1.1](docs/RELEASE.md) · [Сторонние компоненты](licenses/NOTICE.txt) · [Сообщить об ошибке](https://github.com/starteamruoff-lgtm/PagesX/issues)
+- [Изменения в 1.2](docs/RELEASE.md) · [Сторонние компоненты](licenses/NOTICE.txt) · [Сообщить об ошибке](https://github.com/starteamruoff-lgtm/PagesX/issues)
 
 PagesX предназначен для основного текста и доступных вложений. Сложная вёрстка может измениться. Сохраните оригинал и проверьте важные копии в Apple Pages. Автосохранение включено по умолчанию и хранит локальные копии исходников. Сертификат проекта самоподписанный, Windows может показать предупреждение. Приложение для Windows и Linux разработано независимо от Apple.

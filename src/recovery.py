@@ -1,4 +1,5 @@
 # Python · recovery.py · PySide6 · Windows/Linux
+from i18n import tr_text
 from datetime import datetime
 from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, QStandardPaths
@@ -24,13 +25,13 @@ class Versions(QDialog):
         super().__init__(parent)
         self.owner = parent
         self.store = parent.history
-        self.setWindowTitle("История изменений")
+        self.setWindowTitle(tr_text("История изменений"))
         self.resize(min(parent.width() - 40, 840), min(parent.height() - 50, 540))
         main = QVBoxLayout(self)
         main.setContentsMargins(25, 22, 25, 22)
         main.setSpacing(12)
         top = QHBoxLayout()
-        top.addWidget(label("История изменений", "heading"))
+        top.addWidget(label(tr_text("История изменений"), "heading"))
         top.addStretch()
         self.auto = QCheckBox("Автосохранение")
         self.auto.setChecked(parent.autosave)
@@ -40,12 +41,12 @@ class Versions(QDialog):
         self.docs = Drop()
         self.docs.setObjectName("versionsBox")
         self.setObjectName("versions")
-        self.compare = QCheckBox("Сравнить с предыдущей")
+        self.compare = QCheckBox(tr_text("Сравнить с предыдущей"))
         self.compare.toggled.connect(
             lambda _: self.show_text(self.entries.currentRow())
         )
         self.docs.setMinimumHeight(36)
-        self.docs.setToolTip("Выбрать документ")
+        self.docs.setToolTip(tr_text("Выбрать документ"))
         main.addWidget(self.docs)
         body = QHBoxLayout()
         self.entries = QListWidget()
@@ -54,7 +55,7 @@ class Versions(QDialog):
         body.addWidget(self.entries)
         self.preview = QPlainTextEdit()
         self.preview.setReadOnly(True)
-        self.preview.setPlaceholderText("Здесь будет текст выбранной версии")
+        self.preview.setPlaceholderText(tr_text("Здесь будет текст выбранной версии"))
         right = QVBoxLayout()
         right.addWidget(self.compare)
         right.addWidget(self.preview, 1)
@@ -63,11 +64,13 @@ class Versions(QDialog):
         self.info = label("", "small")
         main.addWidget(self.info)
         row = QHBoxLayout()
-        self.erase = button("", "Очистить историю документа", self.remove, name="link")
+        self.erase = button(
+            "", tr_text("Очистить историю документа"), self.remove, name="link"
+        )
         row.addWidget(self.erase)
         row.addStretch()
-        row.addWidget(button("", "Закрыть", self.reject, name="soft"))
-        self.restore = button("", "Открыть копию", self.accept, name="primary")
+        row.addWidget(button("", tr_text("Закрыть"), self.reject, name="soft"))
+        self.restore = button("", tr_text("Открыть копию"), self.accept, name="primary")
         self.restore.setMinimumWidth(160)
         row.addWidget(self.restore)
         main.addLayout(row)
@@ -80,7 +83,7 @@ class Versions(QDialog):
         self.docs.clear()
         for d in self.store.list():
             stamp = datetime.fromtimestamp(d["created"]).strftime("%d.%m.%Y %H:%M")
-            tag = "Восстановление   ·   " if d["pending"] else ""
+            tag = tr_text("Восстановление   ·   ") if d["pending"] else ""
             self.docs.addItem(f"{tag}{d['title']}    ·    {stamp}", d["session"])
             self.docs.setItemData(
                 self.docs.count() - 1, d["path"] or d["title"], Qt.ToolTipRole
@@ -100,15 +103,19 @@ class Versions(QDialog):
         self.compare.setEnabled(False)
         self.erase.setEnabled(bool(self.items))
         self.info.setText(
-            "Версии хранятся на этом устройстве. Оригинал останется без изменений."
+            tr_text(
+                "Версии хранятся на этом устройстве. Оригинал останется без изменений."
+            )
             if key
-            else "Версий пока нет. Они появятся после редактирования документа."
+            else tr_text(
+                "Версий пока нет. Они появятся после редактирования документа."
+            )
         )
         for item in self.items:
             stamp = datetime.fromtimestamp(item["created"]).strftime(
                 "%d.%m.%Y    %H:%M:%S"
             )
-            self.entries.addItem(stamp + "\n" + item["label"])
+            self.entries.addItem(stamp + "\n" + tr_text(item["label"]))
         if self.items:
             self.entries.setCurrentRow(0)
 
@@ -119,7 +126,7 @@ class Versions(QDialog):
         try:
             self.selected = self.items[row]["id"]
             contents = self.store.state(self.selected)["text"].replace(
-                "\ufffc", " [Объект] "
+                "\ufffc", tr_text(" [Объект] ")
             )
             can_compare = row + 1 < len(self.items)
             self.compare.setEnabled(can_compare)
@@ -129,22 +136,23 @@ class Versions(QDialog):
                 self.compare.blockSignals(False)
             if can_compare and self.compare.isChecked():
                 old = self.store.state(self.items[row + 1]["id"])["text"].replace(
-                    "\ufffc", " [Объект] "
+                    "\ufffc", tr_text(" [Объект] ")
                 )
                 if max(len(old), len(contents)) <= 150000:
                     diff = unified_diff(
                         old.splitlines(),
                         contents.splitlines(),
-                        fromfile="Предыдущая",
-                        tofile="Выбранная",
+                        fromfile=tr_text("Предыдущая"),
+                        tofile=tr_text("Выбранная"),
                         lineterm="",
                     )
-                    contents = (
-                        "\n".join(diff)
-                        or "Текст совпадает. Оформление и положение курсора могут различаться."
+                    contents = "\n".join(diff) or tr_text(
+                        "Текст совпадает. Оформление и положение курсора могут различаться."
                     )
                 else:
-                    contents = "Для сравнения доступны документы до 150 000 знаков."
+                    contents = tr_text(
+                        "Для сравнения доступны документы до 150 000 знаков."
+                    )
             self.preview.setPlainText(
                 contents[:80000] + ("\n…" if len(contents) > 80000 else "")
             )
@@ -183,8 +191,10 @@ class Versions(QDialog):
         if (
             QMessageBox.question(
                 self,
-                "Удалить версии?",
-                "Удалить все локальные версии выбранного документа? Это действие нельзя отменить. Исходный файл останется на диске.",
+                tr_text("Удалить версии?"),
+                tr_text(
+                    "Удалить все локальные версии выбранного документа? Это действие нельзя отменить. Исходный файл останется на диске."
+                ),
                 QMessageBox.Yes | QMessageBox.No,
                 QMessageBox.No,
             )
@@ -258,7 +268,7 @@ class Recovery:
         if self.at_home or self.switching or not self.autosave:
             return False
         if self.history is None:
-            self.status.setText("Автосохранение недоступно")
+            self.status.setText(tr_text("Автосохранение недоступно"))
             self.status.setToolTip(self.storage_error)
             return False
         try:
@@ -275,12 +285,12 @@ class Recovery:
             )
             if pending:
                 self.status.setText(
-                    "Черновик сохранён  ·  " + datetime.now().strftime("%H:%M")
+                    tr_text("Черновик сохранён  ·  ") + datetime.now().strftime("%H:%M")
                 )
             self.status.setToolTip("")
             return True
         except Exception as exc:
-            self.status.setText("Черновик не сохранён")
+            self.status.setText(tr_text("Черновик не сохранён"))
             self.status.setToolTip(str(exc))
             return False
 
@@ -298,9 +308,9 @@ class Recovery:
                 raise ValueError(self.storage_error)
             count = sum(row["pending"] for row in self.history.list())
             self.home.history.setText(
-                f"  Восстановить черновики ({count})"
+                tr_text("  Восстановить черновики ({0})").format(count)
                 if count
-                else "  История изменений"
+                else tr_text("  История изменений")
             )
             self.home.history.setAccessibleName(self.home.history.text().strip())
             self.home.history.setToolTip(
@@ -311,7 +321,7 @@ class Recovery:
             self.home.history.style().polish(self.home.history)
             self.retint()
         except Exception as exc:
-            self.home.history.setText("  История недоступна")
+            self.home.history.setText(tr_text("  История недоступна"))
             self.home.history.setToolTip(str(exc))
 
     def versions(self):
@@ -336,6 +346,6 @@ class Recovery:
             return False
         if self.checkpoint(True, "Восстановлено"):
             self.history.close_session(key)
-        self.status.setText("Копия восстановлена  ·  Ctrl+S")
+        self.status.setText(tr_text("Копия восстановлена  ·  Ctrl+S"))
         self.visible_cursor()
         return True

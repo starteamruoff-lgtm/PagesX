@@ -1,4 +1,5 @@
 # Python · theme.py · Qt 6.8 · Windows and Linux
+from i18n import tr_text
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QPushButton
 from PySide6.QtGui import QKeySequence, QShortcut
@@ -12,9 +13,9 @@ class Appearance:
         bar, l = box(False, (4, 4, 4, 4), 2, "segments")
         self.schemes = {}
         for key, title in [
-            ("light", "Светлая тема"),
-            ("auto", "Как в системе"),
-            ("dark", "Тёмная тема"),
+            ("light", tr_text("Светлая тема")),
+            ("auto", tr_text("Как в системе")),
+            ("dark", tr_text("Тёмная тема")),
         ]:
             b = button(key, "", lambda k=key: self.set_theme(k), title, "scheme")
             b.setMinimumWidth(38)
@@ -26,7 +27,10 @@ class Appearance:
         side.addWidget(bar)
         side.addSpacing(9)
         self.sheet_color = button(
-            "sheet", "", self.toggle_page, "Переключить цвет бумаги   Ctrl+Shift+P"
+            "sheet",
+            "",
+            self.toggle_page,
+            tr_text("Переключить цвет бумаги   Ctrl+Shift+P"),
         )
         self.sheet_color.setCheckable(True)
         self.white_sheet = (

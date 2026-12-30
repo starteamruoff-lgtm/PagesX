@@ -1,4 +1,6 @@
 # Python · history.py · Python 3.12 / SQLite · Windows and Linux
+from i18n import tr_text
+
 """Atomic local drafts. No document paths are dereferenced during recovery."""
 
 import hashlib
@@ -83,7 +85,7 @@ def rebuild(paper, original, state):
         for i in state["images"]
     ]
     if state["text"].count(ANCHOR) != len(images):
-        raise ValueError("Повреждена карта вложений в черновике")
+        raise ValueError(tr_text("Повреждена карта вложений в черновике"))
     styles = [
         (pos, sz, b, i, u, RGBColor(*rgb))
         for pos, n, sz, b, i, u, rgb, family in state["runs"]
@@ -203,7 +205,9 @@ class History:
             "SELECT payload,digest FROM versions WHERE id=?", (id,)
         ).fetchone()
         if row is None or hashlib.sha256(row["payload"]).hexdigest() != row["digest"]:
-            raise ValueError("Не удалось проверить версию. Выберите более раннюю.")
+            raise ValueError(
+                tr_text("Не удалось проверить версию. Выберите более раннюю.")
+            )
         return json.loads(zlib.decompress(row["payload"]))
 
     def load(self, id):
@@ -214,7 +218,7 @@ class History:
             (id,),
         ).fetchone()
         if hashlib.sha256(row["source"]).hexdigest() != row["base"]:
-            raise ValueError("Повреждена сохранённая копия исходника.")
+            raise ValueError(tr_text("Повреждена сохранённая копия исходника."))
         book = Book(Path(row["path"]) if row["path"] else None).read(row["source"])
         return book, state, row["title"], row["id"]
 

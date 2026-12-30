@@ -1,4 +1,5 @@
 # Python · commands.py · Qt 6.8 · Windows and Linux
+from i18n import tr_text
 from PySide6.QtCore import Qt, QEvent, QSize, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
@@ -14,14 +15,14 @@ from ui import icon, label
 class Commands(QDialog):
     def __init__(self, w):
         super().__init__(w)
-        self.setWindowTitle("Быстрые команды")
+        self.setWindowTitle(tr_text("Быстрые команды"))
         self.setObjectName("commands")
         self.resize(550, 446)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 18, 18, 14)
         layout.setSpacing(10)
         self.query = QLineEdit()
-        self.query.setPlaceholderText("Найти действие…")
+        self.query.setPlaceholderText(tr_text("Найти действие…"))
         self.query.setFixedHeight(46)
         self.query.installEventFilter(self)
         self.list = QListWidget()
@@ -32,42 +33,50 @@ class Commands(QDialog):
         layout.addWidget(self.query)
         layout.addWidget(self.list)
         self.note = label(
-            "↑ ↓   Выбрать      Enter   Выполнить      Esc   Закрыть", "small"
+            tr_text("↑ ↓   Выбрать      Enter   Выполнить      Esc   Закрыть"), "small"
         )
         layout.addWidget(self.note)
         self.choices = [
-            ("folder", "Открыть файл", "Ctrl+O", w.choose),
-            ("plus", "Новый документ", "Ctrl+N", lambda: w.open(None)),
-            ("folder", "Открыть папку .pages", "Ctrl+Alt+O", w.choose_package),
-            ("clock", "История и восстановление", "Ctrl+Alt+H", w.versions),
-            ("settings", "Настройки оформления", "Ctrl+,", w.preferences),
-            ("light" if w.dark else "dark", "Сменить тему", "Ctrl+Shift+D", w.flip),
+            ("folder", tr_text("Открыть файл"), "Ctrl+O", w.choose),
+            ("plus", tr_text("Новый документ"), "Ctrl+N", lambda: w.open(None)),
+            ("folder", tr_text("Открыть папку .pages"), "Ctrl+Alt+O", w.choose_package),
+            ("clock", tr_text("История и восстановление"), "Ctrl+Alt+H", w.versions),
+            ("settings", tr_text("Настройки оформления"), "Ctrl+,", w.preferences),
+            (
+                "light" if w.dark else "dark",
+                tr_text("Сменить тему"),
+                "Ctrl+Shift+D",
+                w.flip,
+            ),
         ]
+        self.choices.append(("info", tr_text("Отправить отзыв"), "", w.feedback))
         if not w.at_home:
             self.choices[0:0] = [
-                ("home", "На главную", "Ctrl+Shift+H", w.show_home),
-                ("printer", "Печать документа", "Ctrl+P", w.print_document),
-                ("save", "Сохранить копию", "Ctrl+S", lambda: w.save("pages")),
-                ("export", "Выбрать формат экспорта", "Ctrl+Shift+S", w.menu),
-                ("search", "Найти в документе", "Ctrl+F", w.find),
+                ("home", tr_text("На главную"), "Ctrl+Shift+H", w.show_home),
+                ("printer", tr_text("Печать документа"), "Ctrl+P", w.print_document),
+                ("save", tr_text("Сохранить копию"), "Ctrl+S", lambda: w.save("pages")),
+                ("export", tr_text("Выбрать формат экспорта"), "Ctrl+Shift+S", w.menu),
+                ("search", tr_text("Найти в документе"), "Ctrl+F", w.find),
                 (
                     "preview",
-                    "Завершить чтение" if w.reading else "Режим чтения",
+                    tr_text("Завершить чтение")
+                    if w.reading
+                    else tr_text("Режим чтения"),
                     "F9",
                     w.read_view,
                 ),
-                ("panel", "Переключить боковую панель", "Ctrl+\\", w.toggle),
+                ("panel", tr_text("Переключить боковую панель"), "Ctrl+\\", w.toggle),
             ]
             if not w.reading:
                 self.choices.append(
-                    ("search", "Поиск и замена", "Ctrl+H", w.replace_mode)
+                    ("search", tr_text("Поиск и замена"), "Ctrl+H", w.replace_mode)
                 )
                 for i, (name, key) in enumerate(
                     [
-                        ("Редактор", "paper"),
-                        ("Оригинал", "preview"),
-                        ("Изображения", "gallery"),
-                        ("Таблицы", "table"),
+                        (tr_text("Редактор"), "paper"),
+                        (tr_text("Оригинал"), "preview"),
+                        (tr_text("Изображения"), "gallery"),
+                        (tr_text("Таблицы"), "table"),
                     ]
                 ):
                     self.choices.append((key, name, "", lambda i=i: w.select(i)))
@@ -91,9 +100,9 @@ class Commands(QDialog):
                 self.list.addItem(item)
         self.list.setCurrentRow(0)
         self.note.setText(
-            "↑ ↓   Выбрать      Enter   Выполнить      Esc   Закрыть"
+            tr_text("↑ ↓   Выбрать      Enter   Выполнить      Esc   Закрыть")
             if self.list.count()
-            else "Нет совпадений. Попробуйте другое слово."
+            else tr_text("Нет совпадений. Попробуйте другое слово.")
         )
 
     def eventFilter(self, obj, event):

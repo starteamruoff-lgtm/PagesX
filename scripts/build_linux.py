@@ -59,7 +59,7 @@ def make_tar(path, python, wheels):
                 if f.name.endswith((".pyc", ".sqlite3")):
                     continue
                 add(t, f.relative_to(ROOT).as_posix(), f.read_bytes())
-        for key in ["README.md", "requirements.txt"]:
+        for key in ["LICENSE", "README.md","README.ru.md", "requirements.txt"]:
             add(t, key, (ROOT / key).read_bytes())
         for name in ["PagesX.png", ".DirIcon"]:
             add(t, name, (ROOT / "src/assets/icon.png").read_bytes())
@@ -103,4 +103,4 @@ if __name__ == "__main__":
             ],
             check=True,
         )
-        combine(args.runtime, tmp / "fs", Path("PagesX-1.1.0-Linux-x86_64.AppImage"))
+        combine(args.runtime, tmp / "fs", Path("PagesX-1.2.0-Linux-x86_64.AppImage"))

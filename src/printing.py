@@ -1,4 +1,6 @@
 # Python · printing.py · Qt 6.8 / Windows and Linux
+from i18n import tr_text
+
 """Paginate a snapshot so preview, print and PDF never change the open document."""
 
 from pathlib import Path
@@ -92,7 +94,9 @@ class PrintLayout:
         )
         if size.width() <= 20 or size.height() <= 20:
             raise ValueError(
-                "Недостаточно места для печати. Проверьте поля и размер бумаги."
+                tr_text(
+                    "Недостаточно места для печати. Проверьте поля и размер бумаги."
+                )
             )
         if size != self.size:
             for block, original in self.breaks:
@@ -152,14 +156,16 @@ class PrintLayout:
                     else [p for p in pages for _ in range(copies)]
                 )
         if not pages:
-            raise ValueError("В выбранном диапазоне нет страниц.")
+            raise ValueError(tr_text("В выбранном диапазоне нет страниц."))
         painter = QPainter()
         if not painter.begin(device):
-            raise OSError("Не удалось начать печать. Проверьте выбранный принтер.")
+            raise OSError(
+                tr_text("Не удалось начать печать. Проверьте выбранный принтер.")
+            )
         try:
             for n, page in enumerate(pages):
                 if n and not device.newPage():
-                    raise OSError("Принтер не принял следующую страницу.")
+                    raise OSError(tr_text("Принтер не принял следующую страницу."))
                 painter.save()
                 try:
                     painter.scale(
@@ -182,7 +188,7 @@ class PrintLayout:
                 painter.end()
             raise
         if not painter.end():
-            raise OSError("Ошибка при завершении печати.")
+            raise OSError(tr_text("Ошибка при завершении печати."))
         return len(pages)
 
     def pdf(self, layout):
@@ -199,7 +205,7 @@ class PrintLayout:
 class PrintWindow(QDialog):
     def __init__(self, w):
         super().__init__(w)
-        self.setWindowTitle("Печать · " + w.title)
+        self.setWindowTitle(tr_text("Печать · ") + w.title)
         self.resize(min(w.width() - 40, 990), min(w.height() - 40, 820))
         self.snapshot = PrintLayout(w.paper)
         self.printer = QPrinter(QPrinter.HighResolution)
@@ -208,10 +214,12 @@ class PrintWindow(QDialog):
         layout.setContentsMargins(20, 16, 20, 16)
         layout.setSpacing(14)
         top = QHBoxLayout()
-        top.addWidget(label("Печать", "heading"))
+        top.addWidget(label(tr_text("Печать"), "heading"))
         top.addStretch()
-        self.previous = button("", "‹", lambda: self.step(-1), "Назад", "soft")
-        self.following = button("", "›", lambda: self.step(1), "Вперёд", "soft")
+        self.previous = button("", "‹", lambda: self.step(-1), tr_text("Назад"), "soft")
+        self.following = button(
+            "", "›", lambda: self.step(1), tr_text("Вперёд"), "soft"
+        )
         self.page = label("1 / 1")
         self.page.setAlignment(Qt.AlignCenter)
         self.page.setMinimumWidth(75)
@@ -223,10 +231,18 @@ class PrintWindow(QDialog):
         top.addWidget(self.following)
         top.addStretch()
         self.rotate = button(
-            "sheet", " Книжная", self.orientation, "Повернуть лист", "soft"
+            "sheet",
+            tr_text(" Книжная"),
+            self.orientation,
+            tr_text("Повернуть лист"),
+            "soft",
         )
         self.zoom = button(
-            "search", " По ширине", self.change_zoom, "Изменить масштаб", "soft"
+            "search",
+            tr_text(" По ширине"),
+            self.change_zoom,
+            tr_text("Изменить масштаб"),
+            "soft",
         )
         top.addWidget(self.rotate)
         top.addWidget(self.zoom)
@@ -237,11 +253,17 @@ class PrintWindow(QDialog):
         self.preview.setMinimumSize(400, 270)
         layout.addWidget(self.preview, 1)
         footer = QHBoxLayout()
-        footer.addWidget(button("export", " Сохранить PDF", self.save_pdf, name="soft"))
+        footer.addWidget(
+            button("export", tr_text(" Сохранить PDF"), self.save_pdf, name="soft")
+        )
         footer.addStretch()
-        footer.addWidget(button("", "Отмена", self.reject, name="soft"))
+        footer.addWidget(button("", tr_text("Отмена"), self.reject, name="soft"))
         self.send = button(
-            "printer", " Выбрать принтер…", self.choose, name="primary", color="white"
+            "printer",
+            tr_text(" Выбрать принтер…"),
+            self.choose,
+            name="primary",
+            color="white",
         )
         self.send.setFixedHeight(38)
         footer.addWidget(self.send)
@@ -272,7 +294,7 @@ class PrintWindow(QDialog):
 
     def change_zoom(self):
         self.fit = not self.fit
-        self.zoom.setText(" По ширине" if self.fit else " Весь лист")
+        self.zoom.setText(tr_text(" По ширине") if self.fit else tr_text(" Весь лист"))
         if self.fit:
             self.preview.fitInView()
         else:
@@ -280,7 +302,7 @@ class PrintWindow(QDialog):
 
     def orientation(self):
         landscape = self.preview.orientation() == QPageLayout.Portrait
-        self.rotate.setText(" Альбомная" if landscape else " Книжная")
+        self.rotate.setText(tr_text(" Альбомная") if landscape else tr_text(" Книжная"))
         self.preview.setOrientation(
             QPageLayout.Landscape if landscape else QPageLayout.Portrait
         )
@@ -290,7 +312,7 @@ class PrintWindow(QDialog):
         configure(target, self.parent().title)
         target.setPageLayout(self.printer.pageLayout())
         dlg = QPrintDialog(target, self)
-        dlg.setWindowTitle("Выберите принтер")
+        dlg.setWindowTitle(tr_text("Выберите принтер"))
         dlg.setMinMax(1, max(1, self.preview.pageCount()))
         dlg.setOption(QAbstractPrintDialog.PrintPageRange, True)
         dlg.setOption(QAbstractPrintDialog.PrintSelection, False)
@@ -301,13 +323,13 @@ class PrintWindow(QDialog):
             self.snapshot.render(target, True)
             self.accept()
         except Exception as exc:
-            QMessageBox.warning(self, "Печать", str(exc))
+            QMessageBox.warning(self, tr_text("Печать"), str(exc))
 
     def save_pdf(self):
         path = Path(
             QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
         ) / (Path(self.parent().title).stem + ".pdf")
-        dlg = QFileDialog(self, "Сохранить PDF", str(path), "PDF (*.pdf)")
+        dlg = QFileDialog(self, tr_text("Сохранить PDF"), str(path), "PDF (*.pdf)")
         dlg.setAcceptMode(QFileDialog.AcceptSave)
         dlg.setDefaultSuffix("pdf")
         if not dlg.exec():
@@ -319,7 +341,7 @@ class PrintWindow(QDialog):
             )
             self.accept()
         except Exception as exc:
-            QMessageBox.warning(self, "Печать", str(exc))
+            QMessageBox.warning(self, tr_text("Печать"), str(exc))
 
 
 def print_test(win):

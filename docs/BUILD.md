@@ -67,7 +67,7 @@ python3.12 -m pip download --only-binary=:all: --platform manylinux_2_28_x86_64 
 python3.12 scripts/build_linux.py runtime.tar.gz wheels runtime-x86_64
 ~~~
 
-Сценарий проверяет SHA-256 архива Python и формат runtime, собирает файловую систему SquashFS и создаёт PagesX-1.1.0-Linux-x86_64.AppImage в текущем каталоге. Упаковка не устанавливает библиотеки в системные каталоги.
+Сценарий проверяет SHA-256 архива Python и формат runtime, собирает файловую систему SquashFS и создаёт PagesX-1.2.0-Linux-x86_64.AppImage в текущем каталоге. Упаковка не устанавливает библиотеки в системные каталоги.
 
 ## Перед публикацией
 

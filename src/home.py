@@ -1,4 +1,5 @@
 # Python · home.py · PySide6 · Windows/Linux
+from i18n import tr_text
 from pathlib import Path
 from PySide6.QtCore import Qt, QRectF, QSize, QRect, QEvent
 from PySide6.QtGui import (
@@ -28,6 +29,7 @@ class Entry(QAbstractButton):
         super().__init__()
         self.key = key
         self.subtitle = subtitle
+        self.shortcut = shortcut
         self.setText(title)
         self.setAccessibleName(title)
         self.setCursor(Qt.PointingHandCursor)
@@ -166,26 +168,26 @@ class Home(QWidget):
         self.banner = QVBoxLayout(self.hero)
         self.banner.setSpacing(0)
         self.banner.addStretch(1)
-        self.title = label("Документы", "welcome")
+        self.title = label(tr_text("Документы"), "welcome")
         self.banner.addWidget(self.title)
         self.banner.addSpacing(9)
-        self.hint = label("Перетащите сюда файл .pages или .txt", "dropHint")
+        self.hint = label(tr_text("Перетащите сюда файл .pages или .txt"), "dropHint")
         self.banner.addWidget(self.hint)
         self.banner.addSpacing(29)
         actions = QHBoxLayout()
         actions.setSpacing(11)
         self.open_file = button(
             "folder",
-            "  Открыть файл",
+            tr_text("  Открыть файл"),
             reader.choose,
-            "Открыть файл   Ctrl+O",
+            tr_text("Открыть файл   Ctrl+O"),
             "primary",
         )
         self.create = button(
             "plus",
-            "  Создать",
+            tr_text("  Создать"),
             lambda: reader.open(None),
-            "Новый документ   Ctrl+N",
+            tr_text("Новый документ   Ctrl+N"),
             "newDoc",
         )
         for b in (self.open_file, self.create):
@@ -198,26 +200,29 @@ class Home(QWidget):
         self.main.addWidget(self.hero)
         self.space = QFrame()
         self.main.addWidget(self.space)
-        self.main.addWidget(label("Быстрый доступ", "shelf"))
+        self.main.addWidget(label(tr_text("Быстрый доступ"), "shelf"))
         self.main.addSpacing(12)
         tiles = QHBoxLayout()
         tiles.setSpacing(14)
         self.history = Entry(
             "clock",
-            "История изменений",
-            "Версии и восстановление",
+            tr_text("История изменений"),
+            tr_text("Версии и восстановление"),
             reader.versions,
             "Ctrl+Alt+H",
         )
         self.package = Entry(
             "folder",
-            "Папка .pages",
-            "Открыть пакет с Mac",
+            tr_text("Папка .pages"),
+            tr_text("Открыть пакет с Mac"),
             reader.choose_package,
             "Ctrl+Alt+O",
         )
         self.demo = Entry(
-            "gallery", "Открыть пример", "Путевые заметки", lambda: reader.open(demo)
+            "gallery",
+            tr_text("Открыть пример"),
+            tr_text("Путевые заметки"),
+            lambda: reader.open(demo),
         )
         self.tiles = [self.history, self.package, self.demo]
         for b in self.tiles:
@@ -228,13 +233,13 @@ class Home(QWidget):
         recent.setContentsMargins(0, 14, 0, 0)
         recent.setSpacing(7)
         head = QHBoxLayout()
-        head.addWidget(label("Недавние", "shelf"))
+        head.addWidget(label(tr_text("Недавние"), "shelf"))
         head.addStretch()
         self.recent = button(
             "clock",
-            "  Все недавние",
+            tr_text("  Все недавние"),
             reader.recent_menu,
-            "Меню недавних   Ctrl+Shift+O",
+            tr_text("Меню недавних   Ctrl+Shift+O"),
             "link",
         )
         head.addWidget(self.recent)
@@ -249,14 +254,18 @@ class Home(QWidget):
         self.bottom.addWidget(
             button(
                 "shield",
-                "  Файлы хранятся на устройстве",
+                tr_text("  Файлы хранятся на устройстве"),
                 reader.info,
-                "О приложении",
+                tr_text("О приложении"),
                 "link",
             )
         )
         self.bottom.addStretch()
-        self.bottom.addWidget(label("PagesX   /   1.1", "small"))
+        self.bottom.addWidget(
+            button("", tr_text("Отправить отзыв"), reader.feedback, name="link")
+        )
+        self.bottom.addSpacing(15)
+        self.bottom.addWidget(label("PagesX   /   1.2", "small"))
         self.main.addLayout(self.bottom)
         self.refresh()
 

@@ -1,4 +1,5 @@
 # Python · design.py · PySide6 · Windows / Linux
+from i18n import tr_text
 import sys
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import (
@@ -49,7 +50,7 @@ class Swatch(QAbstractButton):
         super().__init__()
         self.key = key
         self.setCheckable(True)
-        self.setToolTip(ACCENTS[key][0])
+        self.setToolTip(tr_text(ACCENTS[key][0]))
         self.setAccessibleName(self.toolTip())
         self.setCursor(Qt.PointingHandCursor)
         self.setFixedSize(38, 38)
@@ -149,14 +150,14 @@ class Preferences(QDialog):
         super().__init__(window)
         self.night = self.sample_dark = window.dark
         self.sample_accent = window.accent
-        self.setWindowTitle("Настройки PagesX")
+        self.setWindowTitle(tr_text("Настройки PagesX"))
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
         self.setModal(True)
         layout = QVBoxLayout(self)
         layout.setSpacing(10)
         layout.setContentsMargins(26, 23, 26, 22)
-        layout.addWidget(label("Оформление", "heading"))
-        layout.addWidget(label("Расположение кнопок окна", "muted"))
+        layout.addWidget(label(tr_text("Оформление"), "heading"))
+        layout.addWidget(label(tr_text("Расположение кнопок окна"), "muted"))
         self.designs = QButtonGroup(self)
         samples = QHBoxLayout()
         samples.setSpacing(14)
@@ -171,14 +172,14 @@ class Preferences(QDialog):
         self.designs.buttonClicked.connect(self.describe)
         self.describe()
         layout.addSpacing(6)
-        layout.addWidget(label("Цветовая тема", "legend"))
+        layout.addWidget(label(tr_text("Цветовая тема"), "legend"))
         choices = QHBoxLayout()
         choices.setSpacing(8)
         self.themes = QButtonGroup(self)
         for name, text in (
-            ("light", "Светлая"),
-            ("auto", "Как в системе"),
-            ("dark", "Тёмная"),
+            ("light", tr_text("Светлая")),
+            ("auto", tr_text("Как в системе")),
+            ("dark", tr_text("Тёмная")),
         ):
             b = QPushButton(
                 icon(name, "#afa4ff" if self.night else "#565873"), "  " + text
@@ -194,7 +195,7 @@ class Preferences(QDialog):
         self.themes.buttonClicked.connect(self.sample_changed)
         layout.addSpacing(6)
         accents = QHBoxLayout()
-        accents.addWidget(label("Цвет акцента", "legend"))
+        accents.addWidget(label(tr_text("Цвет акцента"), "legend"))
         accents.addStretch()
         self.accents = QButtonGroup(self)
         for key in ACCENTS:
@@ -204,26 +205,44 @@ class Preferences(QDialog):
             accents.addWidget(swatch)
         self.accents.buttonClicked.connect(self.sample_changed)
         layout.addLayout(accents)
-        self.panel_art = QCheckBox("Пейзаж на боковой панели")
+        from i18n import language
+
+        lang = QHBoxLayout()
+        lang.addWidget(label(tr_text("Язык интерфейса"), "legend"))
+        lang.addStretch()
+        self.languages = QButtonGroup(self)
+        for code, caption in (("en", "English"), ("ru", "Русский")):
+            option = QPushButton(caption)
+            option.setCheckable(True)
+            option.setAutoDefault(False)
+            option.setProperty("code", code)
+            option.setChecked(language() == code)
+            self.languages.addButton(option)
+            lang.addWidget(option)
+        layout.addLayout(lang)
+        self.panel_art = QCheckBox(tr_text("Пейзаж на боковой панели"))
         self.panel_art.setChecked(window.panel_art)
         layout.addWidget(self.panel_art)
-        self.paper = QCheckBox("Оставлять бумагу белой в тёмной теме")
+        self.paper = QCheckBox(tr_text("Оставлять бумагу белой в тёмной теме"))
         self.paper.setChecked(window.white_sheet)
         layout.addWidget(self.paper)
         layout.addSpacing(10)
         footer = QHBoxLayout()
         layout.addLayout(footer)
-        reset = QPushButton("По умолчанию")
+        reset = QPushButton(tr_text("По умолчанию"))
         reset.clicked.connect(self.reset)
         reset.setAutoDefault(False)
         footer.addWidget(reset)
         footer.addStretch()
-        for text, cb in (("Отмена", self.reject), ("Готово", self.accept)):
+        for text, cb in (
+            (tr_text("Отмена"), self.reject),
+            (tr_text("Готово"), self.accept),
+        ):
             b = QPushButton(text)
             b.clicked.connect(cb)
             b.setFixedSize(98, 36)
             footer.addWidget(b)
-            if text == "Готово":
+            if text == tr_text("Готово"):
                 b.setDefault(True)
                 b.setObjectName("apply")
 
@@ -267,9 +286,9 @@ class Preferences(QDialog):
     def describe(self):
         self.hint.setText(
             {
-                "windows": "Системная рамка Windows и кнопки окна справа.",
-                "linux": "Круглые кнопки справа и оформление в стиле GNOME.",
-                "macos": "Цветные кнопки слева и полупрозрачные панели.",
+                "windows": tr_text("Системная рамка Windows и кнопки окна справа."),
+                "linux": tr_text("Круглые кнопки справа и оформление в стиле GNOME."),
+                "macos": tr_text("Цветные кнопки слева и полупрозрачные панели."),
             }[self.designs.checkedButton().key]
         )
 
@@ -279,6 +298,11 @@ class Preferences(QDialog):
         self.paper.setChecked(False)
         self.accents.buttons()[0].setChecked(True)
         self.panel_art.setChecked(True)
+        from PySide6.QtCore import QLocale
+
+        self.languages.buttons()[
+            int(QLocale.system().language() == QLocale.Russian)
+        ].setChecked(True)
         self.describe()
         self.sample_changed()
 
@@ -383,9 +407,9 @@ class Layouts:
     def add_controls(self, bar):
         self.caption, layout = box(False)
         for act, cb, tip in [
-            ("min", self.showMinimized, "Свернуть"),
-            ("max", self.maximize, "Развернуть или восстановить"),
-            ("close", self.close, "Закрыть"),
+            ("min", self.showMinimized, tr_text("Свернуть")),
+            ("max", self.maximize, tr_text("Развернуть или восстановить")),
+            ("close", self.close, tr_text("Закрыть")),
         ]:
             layout.addWidget(Caption(act, cb, tip))
         bar.addWidget(self.caption)
@@ -394,6 +418,9 @@ class Layouts:
     def preferences(self):
         dlg = Preferences(self)
         if dlg.exec() == QDialog.Accepted:
+            from i18n import switch_language
+
+            switch_language(self, dlg.languages.checkedButton().property("code"))
             self.accent = dlg.accents.checkedButton().key
             self.panel_art = dlg.panel_art.isChecked()
             if not self.testing:

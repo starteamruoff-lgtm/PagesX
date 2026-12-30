@@ -9,7 +9,7 @@ $rsa=[System.Security.Cryptography.X509Certificates.RSACertificateExtensions]::G
 try {
     $assets=@('Windows-x64.exe','Linux-x86_64.AppImage','Source.zip','SHA256SUMS.txt')
     foreach($suffix in $assets) {
-        $path=Join-Path $Directory "PagesX-1.1.0-$suffix"
+        $path=Join-Path $Directory "PagesX-1.2.0-$suffix"
         $data=[System.IO.File]::OpenRead((Resolve-Path $path).Path)
         try {
             $signature=$rsa.SignData($data,[System.Security.Cryptography.HashAlgorithmName]::SHA256,[System.Security.Cryptography.RSASignaturePadding]::Pkcs1)

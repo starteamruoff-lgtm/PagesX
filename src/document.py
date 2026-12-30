@@ -1,4 +1,5 @@
 # Python · document.py · PySide6 · Windows / Linux
+from i18n import tr_text
 import html, re
 from io import BytesIO
 from PySide6.QtCore import *
@@ -17,7 +18,7 @@ def encode_image(im, kind="PNG"):
     b = QBuffer()
     b.open(QIODevice.WriteOnly)
     if not im.save(b, kind):
-        raise ValueError("Не удалось записать изображение")
+        raise ValueError(tr_text("Не удалось записать изображение"))
     return bytes(b.data())
 
 
@@ -45,7 +46,7 @@ def table_html(data):
 def table_image(rows):
     d = QTextDocument()
     d.setDefaultFont(QFont(FAMILY, 10))
-    d.setHtml(table_html(rows[:20]) if rows else "Встроенный объект")
+    d.setHtml(table_html(rows[:20]) if rows else tr_text("Встроенный объект"))
     d.setTextWidth(620)
     im = QImage(
         min(1600, int(d.size().width()) + 2),
@@ -336,7 +337,7 @@ class Paper(QTextEdit):
                         parts.append(table_html(self.book.tables[val]))
                     else:
                         parts.append(
-                            '<img alt="Вложение" src="data:image/png;base64,'
+                            tr_text('<img alt="Вложение" src="data:image/png;base64,')
                             + base64.b64encode(encode_image(im)).decode()
                             + '">'
                         )

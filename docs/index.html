@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PagesX · Apple Pages for Windows and Linux</title>
+<meta name="description" content="Open, edit, print and convert Apple Pages documents locally on Windows and Linux. Free and open source.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header>
+<a class="brand" href="./"><img src="icon.png" width="38" height="38" alt="">PagesX</a>
+<nav>
+<a href="#preview" data-ru="Обзор">Tour</a>
+<a href="#help" data-ru="Помощь">Help</a>
+<a href="https://github.com/starteamruoff-lgtm/PagesX">GitHub ↗</a>
+<button id="lang" data-ru="EN" title="English / Русский">RU</button>
+<button id="theme" aria-label="Light / Dark" title="Light / Dark"><svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button>
+</nav>
+</header>
+<main>
+<section class="hero">
+<div class="copy">
+<div class="kicker" data-ru="Версия 1.2.0   /   Открытый код">Version 1.2.0   /   Open source</div>
+<h1 data-ru="Документы Pages на вашем ПК">Pages files on<br>your desktop.</h1>
+<p data-ru="Открывайте, редактируйте и печатайте файлы .pages в Windows и Linux. Всё работает локально, без Apple ID.">Open, edit, and print .pages files on Windows and Linux. Your documents stay on your computer. No Apple ID required.</p>
+<div class="download">
+<a class="primary" href="https://github.com/starteamruoff-lgtm/PagesX/releases/download/v1.2.0/PagesX-1.2.0-Windows-x64.exe"><svg viewBox="0 0 24 24" class="win"><path d="M2 5l9-1.4V11H2zm10-1.6L22 2v9H12zM2 12h9v8.4L2 19zm10 0h10v10l-10-1.5z"/></svg>Windows <small>.exe</small></a>
+<a href="https://github.com/starteamruoff-lgtm/PagesX/releases/download/v1.2.0/PagesX-1.2.0-Linux-x86_64.AppImage"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Linux <small>AppImage</small></a>
+</div>
+<a class="notes" href="https://github.com/starteamruoff-lgtm/PagesX/releases/tag/v1.2.0" data-ru="Для x64 · Изменения и подписи ↗">64-bit · Release notes and signatures ↗</a>
+</div>
+</section>
+<section id="preview">
+<div class="heading"><h2 data-ru="Загляните внутрь">Inside PagesX</h2>
+<div class="tabs">
+<button data-screen="editor" aria-pressed="true" data-ru="Редактор">Editor</button>
+<button data-screen="editor-night" aria-pressed="false" data-ru="Тёмная тема">Dark mode</button>
+<button data-screen="print" aria-pressed="false" data-ru="Печать">Print</button>
+</div></div>
+<figure><img id="shot" src="screenshots/editor-en.png" alt="PagesX editor" width="1440" height="900"></figure>
+<div class="features">
+<article><b>Ctrl + S</b><h3 data-ru="Сохраните копию">Keep the original</h3><p data-ru="Сохраните правки в отдельном файле .pages. Через Ctrl+Alt+H можно сравнить версии и вернуть черновик.">Save edits to a separate .pages file. Compare earlier versions or recover a draft with Ctrl+Alt+H.</p></article>
+<article><b>Ctrl + Shift + S</b><h3 data-ru="Выберите формат">Share a copy</h3><p data-ru="Экспортируйте документ в PDF, DOCX, HTML или TXT. Проверьте сложную вёрстку перед отправкой.">Export to PDF, DOCX, HTML, or plain text. Review complex layouts before sharing.</p></article>
+<article><b>Ctrl + P</b><h3 data-ru="Проверьте перед печатью">Preview every page</h3><p data-ru="Перелистайте страницы, измените ориентацию листа и выберите принтер.">Flip through the pages, switch between portrait and landscape, then choose a printer.</p></article>
+</div>
+</section>
+<section id="help">
+<h2 data-ru="Начало работы">Getting started</h2>
+<details><summary data-ru="Как запустить PagesX?">How do I launch PagesX?</summary>
+<p data-ru="Запустите EXE в Windows. У сборки самоподписанный сертификат PagesX, и Windows может показать предупреждение. В Linux разрешите запуск AppImage в свойствах файла.">Run the portable EXE on Windows. The PagesX certificate is self-signed, so Windows may show a warning. On Linux, allow execution in the AppImage file properties.</p></details>
+<details><summary data-ru="Как сменить язык?">How do I change the language?</summary>
+<p data-ru="Откройте настройки сочетанием Ctrl+, и выберите English или Русский. Ваш текст останется без изменений.">Press Ctrl+, to open Settings and choose English or Русский. The document text stays unchanged.</p></details>
+<details><summary data-ru="Что происходит с моими файлами?">Where are my files stored?</summary>
+<p data-ru="PagesX обрабатывает файлы на устройстве. Локальная история может содержать копии оригиналов. Управляйте автосохранением через Ctrl+Alt+H.">PagesX processes files locally. Recovery history can contain copies of your originals. Use Ctrl+Alt+H to manage autosave and versions.</p></details>
+<details><summary data-ru="Все файлы Pages откроются одинаково?">Will every Pages document look the same?</summary>
+<p data-ru="PagesX работает прежде всего с основным текстом. Сложные макеты, формулы и шрифты могут измениться. Для защищённого файла нужна незашифрованная копия.">PagesX focuses on the main text. Complex layouts, fonts, and formulas can change. Password-protected documents require an unencrypted copy.</p></details>
+</section>
+<section class="feedback">
+<h2 data-ru="Как вам PagesX?">How did it go?</h2>
+<p data-ru="Расскажите о своём опыте в публичном обсуждении на GitHub. Не прикладывайте личные документы.">Share your experience in a public GitHub issue. Please leave private documents out.</p>
+<a class="primary" data-ru="Оставить отзыв ↗" href="https://github.com/starteamruoff-lgtm/PagesX/issues/new/choose">Give feedback ↗</a>
+</section>
+</main>
+<footer><span>PagesX · <a href="https://github.com/starteamruoff-lgtm/PagesX/blob/main/LICENSE">MIT</a></span><a href="privacy.html" data-ru="Конфиденциальность">Privacy</a><a href="https://github.com/starteamruoff-lgtm/PagesX" data-ru="Исходный код">Source code</a><small data-ru="Независимый проект, не связан с Apple.">Independent of Apple Inc.</small></footer>
+</body></html>

@@ -1,0 +1,28 @@
+name: Feedback or idea · Отзыв или предложение
+description: Tell us how PagesX works for you. Расскажите о своём опыте.
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Your response will be public. Please leave out private information.
+        Отзыв будет виден всем. Не публикуйте личные данные.
+  - type: dropdown
+    id: system
+    attributes:
+      label: Platform / Платформа
+      options:
+        - Windows
+        - Linux
+        - Both / Обе
+  - type: textarea
+    id: experience
+    attributes:
+      label: What did you try? / Что вы пробовали?
+      description: What worked well? Where did you get stuck? Что понравилось? Что помешало?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to change? / Что бы вы изменили?

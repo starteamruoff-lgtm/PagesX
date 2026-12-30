@@ -1,4 +1,5 @@
 # Python · pagesx.py · PySide6 / Python 3.11+ · Windows / Linux
+from i18n import tr_text
 import sys, csv, io, re, traceback
 from pathlib import Path
 from ui import *
@@ -7,6 +8,7 @@ from commands import palette
 from landscape import logo as logo_pixmap
 
 DEMO = ROOT / "Iceland.pages"
+SAMPLES = (DEMO, ROOT / "en" / "Iceland.pages")
 
 
 class TitleLabel(QLabel):
@@ -61,6 +63,9 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.testing = testing
         self.at_home = False
         self.settings = QSettings("PagesX", "PagesX")
+        from i18n import set_language
+
+        set_language("ru" if testing else self.settings.value("language", "auto"))
         self.recent = [] if testing else self.settings.value("recent", [], type=list)
         self.accent = "iris" if testing else self.settings.value("accent", "iris")
         if self.accent not in ACCENTS:
@@ -93,9 +98,9 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         l.setContentsMargins(7, 0, 0, 0)
         l.setSpacing(8)
         for color, title, cb, sign in [
-            ("#ff6059", "Закрыть", self.close, "×"),
-            ("#ffbd44", "Свернуть", self.showMinimized, "−"),
-            ("#2ac840", "Развернуть", self.maximize, "+"),
+            ("#ff6059", tr_text("Закрыть"), self.close, "×"),
+            ("#ffbd44", tr_text("Свернуть"), self.showMinimized, "−"),
+            ("#2ac840", tr_text("Развернуть"), self.maximize, "+"),
         ]:
             b = button("", sign, cb, title)
             b.setFixedSize(13, 13)
@@ -111,7 +116,11 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         side.addWidget(lights)
         w, l = box(False, (6, 3, 4, 0), 10)
         brand = button(
-            "", "  PagesX", self.show_home, "На главную   Ctrl+Shift+H", "wordmark"
+            "",
+            "  PagesX",
+            self.show_home,
+            tr_text("На главную   Ctrl+Shift+H"),
+            "wordmark",
         )
         brand.setIcon(QIcon(logo_pixmap(96)))
         brand.setIconSize(QSize(33, 33))
@@ -120,23 +129,27 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         l.addStretch()
         l.addWidget(
             button(
-                "plus", "", lambda: self.open(None), "Новый документ   Ctrl+N", "soft"
+                "plus",
+                "",
+                lambda: self.open(None),
+                tr_text("Новый документ   Ctrl+N"),
+                "soft",
             )
         )
         side.addWidget(w)
         side.addSpacing(12)
         op = button(
             "folder",
-            "  Открыть файл",
+            tr_text("  Открыть файл"),
             self.choose,
-            "Открыть файл   Ctrl+O",
+            tr_text("Открыть файл   Ctrl+O"),
             "primary",
             "white",
         )
         op.setFixedHeight(42)
         side.addWidget(op)
         side.addSpacing(19)
-        side.addWidget(label("ДОКУМЕНТ", "section"))
+        side.addWidget(label(tr_text("ДОКУМЕНТ"), "section"))
         side.addSpacing(7)
         self.nav = []
         grid = QVBoxLayout()
@@ -144,10 +157,10 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         side.addLayout(grid)
         for i, (key, name) in enumerate(
             [
-                ("paper", "Редактор"),
-                ("preview", "Оригинал"),
-                ("gallery", "Изображения"),
-                ("table", "Таблицы"),
+                ("paper", tr_text("Редактор")),
+                ("preview", tr_text("Оригинал")),
+                ("gallery", tr_text("Изображения")),
+                ("table", tr_text("Таблицы")),
             ]
         ):
             b = ModeButton(self, key, name)
@@ -166,8 +179,12 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.header_layout = bar = QHBoxLayout(header)
         bar.setContentsMargins(11, 0, 8, 0)
         bar.setSpacing(6)
-        bar.addWidget(button("panel", "", self.toggle, "Боковая панель   Ctrl+\\"))
-        bar.addWidget(button("home", "", self.show_home, "На главную   Ctrl+Shift+H"))
+        bar.addWidget(
+            button("panel", "", self.toggle, tr_text("Боковая панель   Ctrl+\\"))
+        )
+        bar.addWidget(
+            button("home", "", self.show_home, tr_text("На главную   Ctrl+Shift+H"))
+        )
         bar.addSpacing(4)
         bar.addWidget(line(True))
         bar.addSpacing(6)
@@ -177,39 +194,48 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.name.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         bar.addWidget(self.name)
         self.name.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
-        self.badge = label("Пример", "badge")
+        self.badge = label(tr_text("Пример"), "badge")
         self.badge.setFixedHeight(24)
         bar.addWidget(self.badge, 0, Qt.AlignVCenter)
         bar.addStretch(1)
         self.back = button(
-            "paper", " К правкам", self.read_view, "Закончить чтение   F9", "soft"
+            "paper",
+            tr_text(" К правкам"),
+            self.read_view,
+            tr_text("Закончить чтение   F9"),
+            "soft",
         )
         bar.addWidget(self.back)
         self.back.hide()
         actionbar, actions = box(False, (5, 4, 4, 4), 4, "actionbar")
-        self.search = button("search", "", self.find, "Найти   Ctrl+F")
+        self.search = button("search", "", self.find, tr_text("Найти   Ctrl+F"))
         actions.addWidget(self.search)
         actions.addWidget(
             button(
                 "save",
                 "",
                 lambda: self.save("pages"),
-                "Сохранить копию .pages   Ctrl+S",
+                tr_text("Сохранить копию .pages   Ctrl+S"),
             )
         )
         self.save_button = actions.itemAt(1).widget()
-        self.save_button.setText(" Сохранить")
+        self.save_button.setText(tr_text(" Сохранить"))
         self.save_button.setFixedWidth(124)
         self.save_button.setObjectName("soft")
         self.save_button.setFixedHeight(37)
         self.print_button = button(
-            "printer", "", self.print_document, "Печать документа   Ctrl+P"
+            "printer", "", self.print_document, tr_text("Печать документа   Ctrl+P")
         )
         actions.insertWidget(1, self.print_button)
         actions.addWidget(self.sheet_color)
         actions.addSpacing(2)
         self.export_button = button(
-            "export", " Экспорт", self.menu, "Экспорт документа", "primary", BLUE
+            "export",
+            tr_text(" Экспорт"),
+            self.menu,
+            tr_text("Экспорт документа"),
+            "primary",
+            BLUE,
         )
         self.export_button.setFixedSize(116, 37)
         actions.addWidget(self.export_button)
@@ -217,21 +243,25 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.edit_header = [
             bar.itemAt(i).widget() for i in range(bar.count()) if bar.itemAt(i).widget()
         ]
-        self.home_brand = button("", "  PagesX", self.info, "О PagesX", "wordmark")
+        self.home_brand = button(
+            "", "  PagesX", self.info, tr_text("О PagesX"), "wordmark"
+        )
         self.home_brand.setIcon(QIcon(logo_pixmap(96)))
         self.home_brand.setIconSize(QSize(34, 34))
         self.home_brand.setFixedHeight(45)
         bar.insertWidget(0, self.home_brand)
         self.quick = button(
             "cmd",
-            "  Команды    Ctrl+K",
+            tr_text("  Команды    Ctrl+K"),
             lambda: palette(self),
-            "Быстрые команды   Ctrl+K",
+            tr_text("Быстрые команды   Ctrl+K"),
             "cmd",
         )
         self.quick.setFixedHeight(36)
         self.quick.setFocusPolicy(Qt.TabFocus)
-        self.home_switch = button("dark", "", self.flip, "Сменить тему   Ctrl+Shift+D")
+        self.home_switch = button(
+            "dark", "", self.flip, tr_text("Сменить тему   Ctrl+Shift+D")
+        )
         bar.addWidget(self.quick)
         bar.addSpacing(7)
         bar.addWidget(self.home_switch)
@@ -239,7 +269,11 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         for b in self.home_items:
             b.hide()
         self.home_settings = button(
-            "settings", " Настройки", self.preferences, "Настройки   Ctrl+,", "link"
+            "settings",
+            tr_text(" Настройки"),
+            self.preferences,
+            tr_text("Настройки   Ctrl+,"),
+            "link",
         )
         bar.addWidget(self.home_settings)
         self.home_settings.hide()
@@ -249,8 +283,8 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.toolbar, tools = box(False, (12, 0, 16, 0), 3, "tools")
         self.toolbar.setFixedHeight(54)
         self.paper = Paper()
-        self.undo = button("undo", "", self.paper.undo, "Отменить   Ctrl+Z")
-        self.redo = button("redo", "", self.paper.redo, "Повторить   Ctrl+Y")
+        self.undo = button("undo", "", self.paper.undo, tr_text("Отменить   Ctrl+Z"))
+        self.redo = button("redo", "", self.paper.redo, tr_text("Повторить   Ctrl+Y"))
         tools.addWidget(self.undo)
         tools.addWidget(self.redo)
         tools.addSpacing(9)
@@ -259,16 +293,22 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.kind = Drop()
         self.kind.setFixedSize(155, 32)
         self.kind.addItems(
-            ["Обычный текст", "Название", "Заголовок", "Подзаголовок", "Подпись"]
+            [
+                tr_text("Обычный текст"),
+                tr_text("Название"),
+                tr_text("Заголовок"),
+                tr_text("Подзаголовок"),
+                tr_text("Подпись"),
+            ]
         )
-        self.kind.setToolTip("Стиль абзаца")
+        self.kind.setToolTip(tr_text("Стиль абзаца"))
         self.kind.textActivated.connect(self.paragraph)
         tools.addWidget(self.kind)
         self.sizebox = Drop()
         self.sizebox.setFixedSize(78, 32)
         self.sizebox.addItems(
             [
-                str(x) + " пт"
+                str(x) + tr_text(" пт")
                 for x in [
                     8,
                     9,
@@ -302,9 +342,14 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         tools.addSpacing(6)
         self.typ = []
         for x, key, name, css in [
-            ("B", "b", "Полужирный   Ctrl+B", "font-weight:700"),
-            ("I", "i", "Курсив   Ctrl+I", "font-style:italic;font-family:Georgia"),
-            ("U", "u", "Подчёркнутый   Ctrl+U", "text-decoration:underline"),
+            ("B", "b", tr_text("Полужирный   Ctrl+B"), "font-weight:700"),
+            (
+                "I",
+                "i",
+                tr_text("Курсив   Ctrl+I"),
+                "font-style:italic;font-family:Georgia",
+            ),
+            ("U", "u", tr_text("Подчёркнутый   Ctrl+U"), "text-decoration:underline"),
         ]:
             b = button("", x, lambda key=key: self.format(key), name, "type")
             b.setFixedSize(30, 30)
@@ -313,13 +358,13 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             tools.addWidget(b)
             self.typ.append(b)
         tools.addWidget(
-            button("color", "", lambda: self.format("color"), "Цвет текста")
+            button("color", "", lambda: self.format("color"), tr_text("Цвет текста"))
         )
         tools.addStretch()
         self.mode = label("", "small")
         tools.addWidget(self.mode)
         self.read_btn = button(
-            "preview", " Чтение", self.read_view, "Режим чтения   F9"
+            "preview", tr_text(" Чтение"), self.read_view, tr_text("Режим чтения   F9")
         )
         tools.addWidget(self.read_btn)
         self.mode.setMaximumWidth(212)
@@ -329,23 +374,27 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         fl.addStretch()
         self.query = QLineEdit()
         self.query.setFixedWidth(205)
-        self.query.setPlaceholderText("Найти в документе")
+        self.query.setPlaceholderText(tr_text("Найти в документе"))
         self.query.returnPressed.connect(self.next_match)
         self.query.textChanged.connect(lambda _: self.query.setStyleSheet(""))
         fl.addWidget(self.query)
         self.replacement = QLineEdit()
         self.replacement.setFixedWidth(165)
-        self.replacement.setPlaceholderText("Заменить на")
+        self.replacement.setPlaceholderText(tr_text("Заменить на"))
         fl.addWidget(self.replacement)
         self.replace_button = button(
-            "", "Заменить", self.replace_one, "Заменить и найти далее", "soft"
+            "",
+            tr_text("Заменить"),
+            self.replace_one,
+            tr_text("Заменить и найти далее"),
+            "soft",
         )
         fl.addWidget(self.replace_button)
         self.replacement.returnPressed.connect(self.replace_one)
         for key, cb, tip in [
-            ("up", lambda: self.next_match(True), "Назад"),
-            ("down", self.next_match, "Вперёд"),
-            ("close", self.hide_find, "Закрыть"),
+            ("up", lambda: self.next_match(True), tr_text("Назад")),
+            ("down", self.next_match, tr_text("Вперёд")),
+            ("close", self.hide_find, tr_text("Закрыть")),
         ]:
             fl.addWidget(button(key, "", cb, tip))
         column.addWidget(self.finder)
@@ -373,19 +422,21 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         fl.addWidget(
             button(
                 "clock",
-                " История",
+                tr_text(" История"),
                 self.versions,
-                "История изменений   Ctrl+Alt+H",
+                tr_text("История изменений   Ctrl+Alt+H"),
                 "link",
             )
         )
         fl.addWidget(
-            button("cmd", "", lambda: palette(self), "Быстрые команды   Ctrl+K")
+            button(
+                "cmd", "", lambda: palette(self), tr_text("Быстрые команды   Ctrl+K")
+            )
         )
         fl.addWidget(self.shield)
-        self.local_label = label("На устройстве", "small")
+        self.local_label = label(tr_text("На устройстве"), "small")
         fl.addWidget(self.local_label)
-        fl.addWidget(button("info", "", self.info, "О PagesX"))
+        fl.addWidget(button("info", "", self.info, tr_text("О PagesX")))
         grip = QSizeGrip(self)
         fl.addWidget(grip, 0, Qt.AlignBottom)
         column.addWidget(foot)
@@ -502,8 +553,10 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
     def info(self):
         QMessageBox.information(
             self,
-            "PagesX 1.1.0",
-            "PagesX   •   1.1.0\n\nДокументы обрабатываются на этом компьютере. Перетащите файл .pages в окно или нажмите Ctrl+O.\n\nCtrl+S сохраняет отдельную копию. Сложная вёрстка, формулы и шрифты могут отличаться. «Оригинал» показывает встроенную миниатюру, если она есть.\n\nPySide6 / Qt 6.8.3 (LGPLv3), python-pages (MIT, Yuki Tamura), python-docx. Лицензии включены в комплект.",
+            "PagesX 1.2.0",
+            tr_text(
+                "PagesX   •   1.2.0\n\nДокументы обрабатываются на этом компьютере. Перетащите файл .pages в окно или нажмите Ctrl+O.\n\nCtrl+S сохраняет отдельную копию. Сложная вёрстка, формулы и шрифты могут отличаться. «Оригинал» показывает встроенную миниатюру, если она есть.\n\nPySide6 / Qt 6.8.3 (LGPLv3), python-pages (MIT, Yuki Tamura), python-docx. Лицензии включены в комплект."
+            ),
         )
 
     def sync(self, fmt):
@@ -512,7 +565,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         ):
             w.setChecked(val)
         v = int(round(fmt.fontPointSize() or 12))
-        s = str(v) + " пт"
+        s = str(v) + tr_text(" пт")
         if self.sizebox.findText(s) == -1:
             self.sizebox.addItem(s)
         self.sizebox.setCurrentText(s)
@@ -527,7 +580,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
 
         c = self.paper.textCursor()
         if ANCHOR in c.selectedText():
-            self.status.setText("Выделите только текст")
+            self.status.setText(tr_text("Выделите только текст"))
             self.sync(c.charFormat())
             return
         f = QTextCharFormat()
@@ -541,7 +594,9 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         if kind == "u":
             f.setFontUnderline(not cur.fontUnderline())
         if kind == "color":
-            color = QColorDialog.getColor(cur.foreground().color(), self, "Цвет текста")
+            color = QColorDialog.getColor(
+                cur.foreground().color(), self, tr_text("Цвет текста")
+            )
             if not color.isValid():
                 return
             f.setForeground(color)
@@ -612,7 +667,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             self.visible_cursor()
 
     def remember(self, p):
-        if self.testing or not p or p == DEMO:
+        if self.testing or not p or p in SAMPLES:
             return
         self.recent = [str(p)] + [v for v in self.recent if v != str(p)][:2]
         self.settings.setValue("recent", self.recent)
@@ -630,22 +685,22 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             return
         s = self.paper.toPlainText().replace(ANCHOR, "")
         words = len(re.findall(r"[\w]+(?:[-’][\w]+)*", s))
-        self.count.setText(f"Слов {words}    ·    Знаков {len(s)}")
+        self.count.setText(tr_text("Слов {0}    ·    Знаков {1}").format(words, len(s)))
         dirty = self.paper.document().isModified()
         self.status.setText(
-            "Есть изменения"
+            tr_text("Есть изменения")
             if dirty
             else (
                 ""
-                if self.book.path == DEMO
-                else "Копия в памяти"
+                if self.book.path in SAMPLES
+                else tr_text("Копия в памяти")
                 if not self.book.path
-                else "Открыто локально"
+                else tr_text("Открыто локально")
             )
         )
         self.name.setToolTip(self.title)
         self.name.setText(self.title + ("   •" if dirty else ""))
-        self.setWindowTitle(self.title + " — PagesX 1.1.0")
+        self.setWindowTitle(self.title + " — PagesX 1.2.0")
 
     def can_leave(self):
         if not self.paper.document().isModified():
@@ -653,10 +708,10 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.checkpoint()
         m = QMessageBox(self)
         m.setWindowTitle("PagesX")
-        m.setText("Сохранить изменения в отдельной копии?")
-        save = m.addButton("Сохранить", QMessageBox.AcceptRole)
-        discard = m.addButton("Не сохранять", QMessageBox.DestructiveRole)
-        back = m.addButton("Отмена", QMessageBox.RejectRole)
+        m.setText(tr_text("Сохранить изменения в отдельной копии?"))
+        save = m.addButton(tr_text("Сохранить"), QMessageBox.AcceptRole)
+        discard = m.addButton(tr_text("Не сохранять"), QMessageBox.DestructiveRole)
+        back = m.addButton(tr_text("Отмена"), QMessageBox.RejectRole)
         m.setDefaultButton(save)
         m.setEscapeButton(back)
         m.exec()
@@ -665,16 +720,19 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         )
 
     def choose_package(self):
-        path = QFileDialog.getExistingDirectory(self, "Выберите папку .pages")
+        path = QFileDialog.getExistingDirectory(self, tr_text("Выберите папку .pages"))
         if path:
             if Path(path).suffix.lower() != ".pages":
-                self.error(ValueError("Выберите пакет с расширением .pages."))
+                self.error(ValueError(tr_text("Выберите пакет с расширением .pages.")))
                 return
             self.open(Path(path))
 
     def choose(self):
         fn = QFileDialog.getOpenFileName(
-            self, "Открыть документ", "", "Документы (*.pages *.PAGES *.txt)"
+            self,
+            tr_text("Открыть документ"),
+            "",
+            tr_text("Документы (*.pages *.PAGES *.txt)"),
         )[0]
         if fn:
             self.open(Path(fn))
@@ -685,30 +743,34 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         m = QMessageBox(self)
         m.setWindowTitle("PagesX")
         m.setIcon(QMessageBox.Warning)
-        m.setText("Не удалось завершить операцию")
+        m.setText(tr_text("Не удалось завершить операцию"))
         m.setInformativeText(str(e)[:320])
         m.setDetailedText(traceback.format_exc())
         m.exec()
 
     def open(self, path, loaded=None, restore=None):
+        from i18n import language
+
+        if path == DEMO and not loaded and language() == "en":
+            path = SAMPLES[1]
         if not self.can_leave():
             return False
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             b = loaded if loaded is not None else Book(path).read()
             if len(b.text) > 1500000:
-                raise ValueError("Документ превышает лимит в 1,5 млн знаков.")
+                raise ValueError(tr_text("Документ превышает лимит в 1,5 млн знаков."))
             self.switching = True
             self.archive_session()
             self.session = History.new()
             self.leave_home()
             self.paper.setFixedWidth(min(802, self.width() - 60))
             self.title = (
-                "Исландия.pages"
-                if path == DEMO
+                tr_text("Исландия.pages")
+                if path in SAMPLES
                 else path.name
                 if path
-                else "Без названия"
+                else tr_text("Без названия")
             )
             if self.reading:
                 self.read_view()
@@ -719,7 +781,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             else:
                 self.paper.fill(b)
             self.outline()
-            self.badge.setVisible(path == DEMO and self.width() >= 1095)
+            self.badge.setVisible(path in SAMPLES and self.width() >= 1095)
             self.book = b
             if not restore:
                 self.remember(path)
@@ -729,7 +791,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
                 or (
                     "Apple Pages"
                     if path and path.suffix.lower() == ".pages"
-                    else "Текстовый документ"
+                    else tr_text("Текстовый документ")
                 )
             )
             self.mode.setToolTip(self.mode.text())
@@ -764,17 +826,26 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.finder.hide()
         w, l = box(True, spacing=15)
         w.setFixedWidth(700)
-        l.addWidget(label(["", "Оригинал", "Изображения", "Таблицы"][i], "heading"))
+        l.addWidget(
+            label(
+                ["", tr_text("Оригинал"), tr_text("Изображения"), tr_text("Таблицы")][
+                    i
+                ],
+                "heading",
+            )
+        )
         book = self.book
         if i == 1:
             im = QPixmap()
             im.loadFromData(book.preview)
             if im.isNull():
-                l.addWidget(label("В файле нет встроенной миниатюры.", "hint"))
+                l.addWidget(label(tr_text("В файле нет встроенной миниатюры."), "hint"))
             else:
                 l.addWidget(
                     label(
-                        "Встроенное превью из файла. Правки редактора здесь не отображаются.",
+                        tr_text(
+                            "Встроенное превью из файла. Правки редактора здесь не отображаются."
+                        ),
                         "hint",
                     )
                 )
@@ -785,7 +856,10 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
 
                 def extract_pdf():
                     output = QFileDialog.getSaveFileName(
-                        self, "Сохранить оригинал PDF", "Preview.pdf", "PDF (*.pdf)"
+                        self,
+                        tr_text("Сохранить оригинал PDF"),
+                        "Preview.pdf",
+                        "PDF (*.pdf)",
                     )[0]
                     if output:
                         try:
@@ -795,11 +869,14 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
 
                 l.addWidget(
                     button(
-                        "export", " Сохранить встроенный PDF", extract_pdf, name="soft"
+                        "export",
+                        tr_text(" Сохранить встроенный PDF"),
+                        extract_pdf,
+                        name="soft",
                     )
                 )
             if book.extras:
-                l.addWidget(label("Дополнительный текст оригинала", "heading"))
+                l.addWidget(label(tr_text("Дополнительный текст оригинала"), "heading"))
                 notes = QPlainTextEdit()
                 notes.setReadOnly(True)
                 notes.setFixedHeight(245)
@@ -807,7 +884,9 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
                 l.addWidget(notes)
         elif i == 2:
             if not book.media:
-                l.addWidget(label("В документе нет доступных изображений.", "hint"))
+                l.addWidget(
+                    label(tr_text("В документе нет доступных изображений."), "hint")
+                )
             for name, data in book.media.items():
                 card, c = box(False, (16, 14, 16, 14), 14, "card")
                 im = QImage.fromData(data)
@@ -823,7 +902,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
                         )
                     )
                 else:
-                    pic.setText("Нет миниатюры")
+                    pic.setText(tr_text("Нет миниатюры"))
                 c.addWidget(pic)
                 meta, v = box(True, spacing=7)
                 v.addWidget(
@@ -833,7 +912,9 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
                 )
                 v.addWidget(
                     label(
-                        f"{im.width()} × {im.height()}   ·   {len(data) / 1024:.1f} КБ",
+                        tr_text("{0} × {1}   ·   {2:.1f} КБ").format(
+                            im.width(), im.height(), len(data) / 1024
+                        ),
                         "small",
                     )
                 )
@@ -841,7 +922,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
                 c.addWidget(
                     button(
                         "save",
-                        " Извлечь",
+                        tr_text(" Извлечь"),
                         lambda n=name, d=data: self.extract(n, d),
                         name,
                         "soft",
@@ -851,19 +932,19 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
                 l.addWidget(card)
         else:
             if not book.tables:
-                l.addWidget(label("В документе нет доступных таблиц.", "hint"))
+                l.addWidget(label(tr_text("В документе нет доступных таблиц."), "hint"))
             for j, data in enumerate(book.tables):
                 if not data:
                     continue
                 head, h = box()
-                h.addWidget(label(f"Таблица {j + 1}", "name"))
+                h.addWidget(label(tr_text("Таблица {0}").format(j + 1), "name"))
                 h.addStretch()
                 h.addWidget(
                     button(
                         "save",
                         " CSV",
                         lambda d=data, n=j: self.save_csv(d, n),
-                        "Экспорт CSV",
+                        tr_text("Экспорт CSV"),
                         "soft",
                         BLUE,
                     )
@@ -889,6 +970,11 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         self.stack.setCurrentIndex(i)
         self.retint()
 
+    def feedback(self):
+        QDesktopServices.openUrl(
+            QUrl("https://github.com/starteamruoff-lgtm/PagesX/issues/new/choose")
+        )
+
     def print_document(self):
         if self.at_home:
             return
@@ -906,15 +992,17 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             return
         m = QMenu(self)
         for k, title in [
-            ("pages", "Копия Apple Pages"),
+            ("pages", tr_text("Копия Apple Pages")),
             ("pdf", "PDF"),
             ("docx", "Word"),
-            ("html", "Веб-страница"),
-            ("txt", "Простой текст"),
+            ("html", tr_text("Веб-страница")),
+            ("txt", tr_text("Простой текст")),
         ]:
             m.addAction(f"{title}  (.{k})", lambda checked=False, k=k: self.save(k))
         m.addSeparator()
-        m.addAction(icon("printer"), "Печать документа    Ctrl+P", self.print_document)
+        m.addAction(
+            icon("printer"), tr_text("Печать документа    Ctrl+P"), self.print_document
+        )
         m.exec(self.export_button.mapToGlobal(QPoint(0, 36)))
         m.deleteLater()
 
@@ -934,7 +1022,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
     def extract(self, name, data):
         title = re.sub(r"[^\w.() -]", "_", name).strip(". ") or "Image.png"
         out = QFileDialog.getSaveFileName(
-            self, "Извлечь файл", str(Path.home() / title)
+            self, tr_text("Извлечь файл"), str(Path.home() / title)
         )[0]
         if not out:
             return
@@ -957,7 +1045,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             )
         ):
             raise ValueError(
-                "Выберите другое имя. Исходный документ защищён от перезаписи."
+                tr_text("Выберите другое имя. Исходный документ защищён от перезаписи.")
             )
         f = QSaveFile(str(path))
         if (
@@ -967,7 +1055,7 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         ):
             raise OSError(f.errorString())
         self.status.setText(
-            "Сохранено  ·  "
+            tr_text("Сохранено  ·  ")
             + self.fontMetrics().elidedText(path.name, Qt.ElideMiddle, 220)
         )
 
@@ -978,20 +1066,22 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             if (
                 QMessageBox.question(
                     self,
-                    "Проверка экспорта",
-                    "Импорт выполнен с ограничениями. Сложные объекты и оформление могут отличаться. Создать копию?",
+                    tr_text("Проверка экспорта"),
+                    tr_text(
+                        "Импорт выполнен с ограничениями. Сложные объекты и оформление могут отличаться. Создать копию?"
+                    ),
                 )
                 != QMessageBox.Yes
             ):
                 return False
         base = (
             self.book.path.parent
-            if self.book.path and self.book.path != DEMO
+            if self.book.path and self.book.path not in SAMPLES
             else Path(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
         )
-        guess = base / (Path(self.title).stem + " — копия." + kind)
+        guess = base / (Path(self.title).stem + tr_text(" — копия.") + kind)
         dialog = QFileDialog(
-            self, "Сохранить копию", str(base), f"{kind.upper()} (*.{kind})"
+            self, tr_text("Сохранить копию"), str(base), f"{kind.upper()} (*.{kind})"
         )
         dialog.setAcceptMode(QFileDialog.AcceptSave)
         dialog.setDefaultSuffix(kind)
@@ -1001,7 +1091,9 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
         path = Path(dialog.selectedFiles()[0])
         if path.suffix.lower() != "." + kind:
             QMessageBox.warning(
-                self, "PagesX", "Проверьте расширение файла. Ожидается ." + kind
+                self,
+                "PagesX",
+                tr_text("Проверьте расширение файла. Ожидается .") + kind,
             )
             return False
         QApplication.setOverrideCursor(Qt.WaitCursor)
@@ -1009,10 +1101,10 @@ class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
             data = self.paper.export(kind)
             self.write(path, data)
             if kind == "pages":
-                self.checkpoint(False, "Копия сохранена")
+                self.checkpoint(False, tr_text("Копия сохранена"))
                 self.archive_session()
                 self.paper.document().setModified(False)
-                self.status.setText("Копия сохранена")
+                self.status.setText(tr_text("Копия сохранена"))
             if kind == "pages":
                 self.remember(path)
                 self.refresh_history()
@@ -1080,14 +1172,14 @@ if __name__ == "__main__":
         app.processEvents()
         win.grab().save(str(Path.cwd() / "start.png"))
         win.home.create.click()
-        win.paper.insertPlainText("PagesX · тест восстановления")
+        win.paper.insertPlainText(tr_text("PagesX · тест восстановления"))
         assert win.checkpoint()
         key = win.session
         entry = win.history.list(key)[0]
         win.paper.document().setModified(False)
         win.show_home()
         assert win.restore_version(entry["id"])
-        assert win.paper.toPlainText() == "PagesX · тест восстановления"
+        assert win.paper.toPlainText() == tr_text("PagesX · тест восстановления")
         win.paper.document().setModified(False)
         win.show_home()
         win.home.create.click()
@@ -1119,6 +1211,14 @@ if __name__ == "__main__":
             result = win.paper.export(k)
             if not result:
                 raise RuntimeError(k)
+        from i18n import switch_language
+
+        win.show_home()
+        switch_language(win, "en")
+        win.home.demo.click()
+        app.processEvents()
+        assert win.book.path == SAMPLES[1]
+        assert "Edge of Iceland" in win.paper.toPlainText()
         sys.exit(0)
     win.show()
     sys.exit(app.exec())

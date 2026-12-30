@@ -6,11 +6,11 @@ param(
     [Parameter(Mandatory,ParameterSetName='Store')][string]$PublisherDisplayName,
     [Parameter(Mandatory,ParameterSetName='Preview')][string]$PreviewThumbprint,
     [string]$DisplayName='PagesX',
-    [string]$Version='1.1.0.0'
+    [string]$Version='1.2.0.0'
 )
 $ErrorActionPreference='Stop'
 $dist=(Resolve-Path "$PSScriptRoot/../../dist").Path
-$exe=Get-Item "$dist/PagesX-1.1.0-Windows-x64.exe"
+$exe=Get-Item "$dist/PagesX-1.2.0-Windows-x64.exe"
 $sdk=(Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object {[version]$_.Directory.Parent.Name} -Descending | Select-Object -First 1).DirectoryName
 if(!$sdk){throw "Install the Windows SDK with MakeAppx and SignTool."}
 $kind='Store'
@@ -46,7 +46,7 @@ try {
   <Logo>Assets\Logo50.png</Logo>
  </Properties>
  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
- <Resources><Resource Language="ru-RU"/></Resources>
+ <Resources><Resource Language="en-US"/><Resource Language="ru-RU"/></Resources>
  <Applications>
   <Application Id="PagesX" Executable="PagesX.exe" EntryPoint="Windows.FullTrustApplication">
    <uap:VisualElements DisplayName="$label" Description="PagesX" BackgroundColor="transparent"

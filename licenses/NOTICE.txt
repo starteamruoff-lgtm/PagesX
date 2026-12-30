@@ -1,4 +1,4 @@
-PagesX 1.1.0
+PagesX 1.2.0
 The open source components below retain their respective licenses.
 • python-pages, MIT, copyright (c) 2026 Yuki Tamura.
   https://github.com/isoparametric/python-pages/tree/21a19f4b9f3db9fcfa1d5443add84f13d0f13710

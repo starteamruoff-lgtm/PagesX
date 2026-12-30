@@ -1,4 +1,5 @@
 # Python · engine.py · Python 3.11+ · Windows / Linux
+from i18n import tr_text
 from dataclasses import dataclass, field
 from decimal import Decimal
 from difflib import SequenceMatcher
@@ -41,20 +42,20 @@ def read_source(path):
     if path.is_file() and path.stat().st_size <= LIMIT:
         return path.read_bytes()
     if not path.is_dir() or path.suffix.lower() != ".pages":
-        raise ValueError("Нужен файл или папка .pages размером до 192 МиБ.")
+        raise ValueError(tr_text("Нужен файл или папка .pages размером до 192 МиБ."))
     buf = BytesIO()
     total = 0
     with ZipFile(buf, "w") as archive:
         for i, item in enumerate(path.rglob("*"), 1):
             if item.is_symlink() or item.is_junction():
-                raise ValueError("Ссылки внутри пакета не поддерживаются.")
+                raise ValueError(tr_text("Ссылки внутри пакета не поддерживаются."))
             if item.is_dir():
                 continue
             if not item.is_file():
-                raise ValueError("Недопустимый элемент пакета.")
+                raise ValueError(tr_text("Недопустимый элемент пакета."))
             total += item.stat().st_size
             if total > LIMIT or i > 6000:
-                raise ValueError("Слишком большой пакет Pages.")
+                raise ValueError(tr_text("Слишком большой пакет Pages."))
             archive.write(item, item.relative_to(path).as_posix())
     return buf.getvalue()
 
@@ -62,13 +63,15 @@ def read_source(path):
 def checked(z, nested=False):
     items = z.infolist()
     if len(items) > 6000 or sum(i.file_size for i in items) > LIMIT:
-        raise ValueError("Пакет превышает лимит в 192 МиБ или 6000 файлов.")
+        raise ValueError(tr_text("Пакет превышает лимит в 192 МиБ или 6000 файлов."))
     if any(i.flag_bits & 1 or i.filename.endswith(".iwpv2") for i in items):
-        raise ValueError("Документ защищён паролем. Откройте в Pages копию без пароля.")
+        raise ValueError(
+            tr_text("Документ защищён паролем. Откройте в Pages копию без пароля.")
+        )
     for i in items:
         if i.filename.lower().endswith("index.zip"):
             if nested:
-                raise ValueError("Слишком много вложенных архивов.")
+                raise ValueError(tr_text("Слишком много вложенных архивов."))
             with ZipFile(BytesIO(z.read(i))) as inner:
                 checked(inner, True)
 
@@ -78,7 +81,7 @@ def xml_content(data):
         with gzip.GzipFile(fileobj=BytesIO(data)) as f:
             data = f.read(24 * 1024**2 + 1)
     if len(data) > 24 * 1024**2:
-        raise ValueError("Слишком большой XML.")
+        raise ValueError(tr_text("Слишком большой XML."))
     root = XML.fromstring(data)
     local = lambda node: node.tag.split("}")[-1]
     flows = [
@@ -128,7 +131,11 @@ def cells(table, objects):
             return str(-x if raw >> 127 else x)
         if flags & 2:
             x = struct.unpack_from("<d", val)[0]
-            return ("Да" if x else "Нет") if item.cell_type == 6 else f"{x:.14g}"
+            return (
+                (tr_text("Да") if x else tr_text("Нет"))
+                if item.cell_type == 6
+                else f"{x:.14g}"
+            )
         if flags & 4:
             return str(
                 datetime(2001, 1, 1)
@@ -137,7 +144,7 @@ def cells(table, objects):
         return "" if not item.cell_type else "…"
 
     if store.rows * store.columns > 300000 or max(store.rows, store.columns) > 100000:
-        raise ValueError("Таблица слишком велика для просмотра")
+        raise ValueError(tr_text("Таблица слишком велика для просмотра"))
     return [[cell(r, c) for c in range(store.columns)] for r in range(store.rows)]
 
 
@@ -172,7 +179,7 @@ class Book:
         try:
             z = ZipFile(BytesIO(self.source), metadata_encoding="utf-8")
         except BadZipFile:
-            raise ValueError("Файл не является архивом Pages или повреждён.")
+            raise ValueError(tr_text("Файл не является архивом Pages или повреждён."))
         with z:
             checked(z)
             files = z.namelist()
@@ -211,10 +218,10 @@ class Book:
             )
             if xml:
                 self.text = plain(xml_content(z.read(xml))).replace(ANCHOR, "")
-                self.note = "Pages ’09 · импорт текста"
+                self.note = tr_text("Pages ’09 · импорт текста")
                 return self
             if not any(f.endswith(("Document.iwa", "Index.zip")) for f in files):
-                raise ValueError("В пакете не найден документ Pages.")
+                raise ValueError(tr_text("В пакете не найден документ Pages."))
         try:
             d = Document(BytesIO(self.source))
         except ValueError as exc:
@@ -228,8 +235,8 @@ class Book:
             ]
             self.text = plain("\n".join(t for t in texts if t)).replace(ANCHOR, "")
             if not self.text and not self.preview:
-                raise ValueError("Текстовых блоков не найдено.")
-            self.note = "Макет · импорт отдельных блоков"
+                raise ValueError(tr_text("Текстовых блоков не найдено."))
+            self.note = tr_text("Макет · импорт отдельных блоков")
             return self
         self.native = True
         self.text = plain(d._text)
@@ -242,12 +249,12 @@ class Book:
             sections = []
         for section in sections[:200]:
             for attr, caption in (
-                ("header", "Верхний колонтитул"),
-                ("footer", "Нижний колонтитул"),
-                ("first_page_header", "Первая страница · верх"),
-                ("first_page_footer", "Первая страница · низ"),
-                ("even_page_header", "Чётные страницы · верх"),
-                ("even_page_footer", "Чётные страницы · низ"),
+                ("header", tr_text("Верхний колонтитул")),
+                ("footer", tr_text("Нижний колонтитул")),
+                ("first_page_header", tr_text("Первая страница · верх")),
+                ("first_page_footer", tr_text("Первая страница · низ")),
+                ("even_page_header", tr_text("Чётные страницы · верх")),
+                ("even_page_footer", tr_text("Чётные страницы · низ")),
             ):
                 try:
                     value = getattr(section, attr).text.strip()
@@ -258,13 +265,15 @@ class Book:
                     self.extras.append((caption, value))
         try:
             for comment in d.comments:
-                self.extras.append(("Комментарий · " + comment.author, comment.text))
+                self.extras.append(
+                    (tr_text("Комментарий · ") + comment.author, comment.text)
+                )
         except (AttributeError, ValueError, KeyError, IndexError, TypeError):
             pass
         try:
             for link in d.hyperlinks:
                 self.links.append((link._start_utf16, link._end_utf16, link.url))
-                self.extras.append(("Ссылка · " + link.text, link.url))
+                self.extras.append((tr_text("Ссылка · ") + link.text, link.url))
         except (AttributeError, ValueError, KeyError, IndexError, TypeError):
             pass
         for o in objs.values():
@@ -275,14 +284,14 @@ class Book:
                 continue
             value = plain(d._package.text(o)).strip()
             if value and value not in seen and value != self.text.strip():
-                self.extras.append(("Фрагмент исходного документа", value))
+                self.extras.append((tr_text("Фрагмент исходного документа"), value))
                 seen.add(value)
         try:
             for t in d.tables:
                 matrix = cells(t, objs)
                 self.tables.append(matrix)
         except Exception:
-            self.note = "Часть таблиц не прочитана"
+            self.note = tr_text("Часть таблиц не прочитана")
         linked = {}
         try:
             img = iter(d.inline_shapes)
@@ -301,7 +310,7 @@ class Book:
                     linked[run.character_index] = ("table", table_index)
                     table_index += 1
         except Exception:
-            self.note = "Часть вложений доступна только в оригинале"
+            self.note = tr_text("Часть вложений доступна только в оригинале")
         for match in re.finditer(ANCHOR, self.text):
             self.objects.append(
                 linked.get(utf16_length(self.text[: match.start()]), ("other", None))
@@ -348,7 +357,7 @@ class Book:
                     )
                 )
         except Exception:
-            self.note = self.note or "Упрощённое оформление"
+            self.note = self.note or tr_text("Упрощённое оформление")
         return self
 
     def write(self, text, formats, previews):
@@ -357,7 +366,9 @@ class Book:
         d = Document(BytesIO(self.source)) if self.native else Document()
         if self.native and self.text.count(ANCHOR) != text.count(ANCHOR):
             raise ValueError(
-                "Число встроенных объектов изменилось. Отмените удаление или экспортируйте в DOCX."
+                tr_text(
+                    "Число встроенных объектов изменилось. Отмените удаление или экспортируйте в DOCX."
+                )
             )
         if not self.native:
             d._replace_text(0, utf16_length(d._text), text.replace(ANCHOR, ""))
@@ -415,12 +426,12 @@ class Book:
         result = out.getvalue()
         verify = Document(BytesIO(result))
         if plain(verify._text) != text:
-            raise ValueError("Копия не прошла проверку текста.")
+            raise ValueError(tr_text("Копия не прошла проверку текста."))
         if self.native:
             with ZipFile(BytesIO(self.source)) as src, ZipFile(BytesIO(result)) as dst:
                 if dst.testzip() is not None:
-                    raise ValueError("Не удалось проверить пакет Pages.")
+                    raise ValueError(tr_text("Не удалось проверить пакет Pages."))
                 for name in src.namelist():
                     if name.startswith("Data/") and src.read(name) != dst.read(name):
-                        raise ValueError("Вложение изменилось при сохранении.")
+                        raise ValueError(tr_text("Вложение изменилось при сохранении."))
         return result

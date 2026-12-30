@@ -1,4 +1,5 @@
 # Python · workspace.py · PySide6 · Windows/Linux
+from i18n import tr_text
 from PySide6.QtCore import Qt, QTimer, QEasingCurve, QPropertyAnimation, QPoint
 from PySide6.QtGui import QKeySequence, QShortcut, QTextCharFormat, QTextCursor, QFont
 from PySide6.QtWidgets import QMenu, QListWidget, QListWidgetItem, QAbstractItemView
@@ -10,10 +11,10 @@ class Workspace:
     def sidebar_content(self, side):
         side.addSpacing(6)
         row, r = box(False, spacing=1)
-        r.addWidget(label("СОДЕРЖАНИЕ", "section"))
+        r.addWidget(label(tr_text("СОДЕРЖАНИЕ"), "section"))
         r.addStretch()
         self.hist = button(
-            "clock", "", self.recent_menu, "Недавние документы   Ctrl+Shift+O"
+            "clock", "", self.recent_menu, tr_text("Недавние документы   Ctrl+Shift+O")
         )
         r.addWidget(self.hist)
         side.addWidget(row)
@@ -32,11 +33,17 @@ class Workspace:
         side.addStretch(1)
         footer, l = box(False, (0, 0, 0, 0), 4)
         self.prefs_button = button(
-            "settings", "  Настройки", self.preferences, "Настройки   Ctrl+,", "nav"
+            "settings",
+            tr_text("  Настройки"),
+            self.preferences,
+            tr_text("Настройки   Ctrl+,"),
+            "nav",
         )
         self.prefs_button.setFixedHeight(39)
         l.addWidget(self.prefs_button, 1)
-        self.flip_button = button("dark", "", self.flip, "Сменить тему   Ctrl+Shift+D")
+        self.flip_button = button(
+            "dark", "", self.flip, tr_text("Сменить тему   Ctrl+Shift+D")
+        )
         l.addWidget(self.flip_button)
         side.addWidget(footer)
         self.theme_bar(side)
@@ -53,7 +60,7 @@ class Workspace:
         if self.at_home:
             self.home.refresh()
         self.home.recent.setVisible(bool(self.recent))
-        self.hist.setToolTip("Недавние документы   Ctrl+Shift+O")
+        self.hist.setToolTip(tr_text("Недавние документы   Ctrl+Shift+O"))
 
     def recent_menu(self):
         from ui import ROOT
@@ -61,24 +68,30 @@ class Workspace:
         DEMO = ROOT / "Iceland.pages"
         menu = QMenu(self)
         menu.addAction(
-            icon("folder"), "Открыть папку .pages    Ctrl+Alt+O", self.choose_package
+            icon("folder"),
+            tr_text("Открыть папку .pages    Ctrl+Alt+O"),
+            self.choose_package,
         )
-        menu.addAction(icon("clock"), "История изменений    Ctrl+Alt+H", self.versions)
-        menu.addSection("Недавние документы")
+        menu.addAction(
+            icon("clock"), tr_text("История изменений    Ctrl+Alt+H"), self.versions
+        )
+        menu.addSection(tr_text("Недавние документы"))
         if not self.at_home:
-            menu.addAction(icon("panel"), "На главную    Ctrl+Shift+H", self.show_home)
+            menu.addAction(
+                icon("panel"), tr_text("На главную    Ctrl+Shift+H"), self.show_home
+            )
             menu.addSeparator()
         for path in [Path(x) for x in self.recent] + [DEMO]:
             a = menu.addAction(
                 icon("paper"),
-                "Исландия.pages  ·  пример"
+                tr_text("Исландия.pages  ·  пример")
                 if path == DEMO
                 else path.name.replace("&", "&&"),
             )
             a.triggered.connect(lambda checked=False, p=path: self.open(p))
         if self.recent:
             menu.addSeparator()
-            menu.addAction("Очистить список", self.forget)
+            menu.addAction(tr_text("Очистить список"), self.forget)
         anchor = self.hist if self.hist.isVisible() else self.name
         if self.at_home:
             anchor = self.home.recent if self.recent else self.home.demo
@@ -106,10 +119,12 @@ class Workspace:
             item.setToolTip(s)
             self.toc.addItem(item)
         if not self.toc.count():
-            item = QListWidgetItem("Без заголовков")
+            item = QListWidgetItem(tr_text("Без заголовков"))
             item.setFlags(Qt.NoItemFlags)
             item.setToolTip(
-                "Задайте строке стиль «Заголовок», чтобы добавить её в содержание."
+                tr_text(
+                    "Задайте строке стиль «Заголовок», чтобы добавить её в содержание."
+                )
             )
             self.toc.addItem(item)
         self.track_section()
@@ -213,14 +228,14 @@ class Workspace:
         if not cursor.hasSelection():
             cursor.select(QTextCursor.BlockUnderCursor)
         if "\ufffc" in cursor.selectedText():
-            self.status.setText("Выберите абзац без изображения")
+            self.status.setText(tr_text("Выберите абзац без изображения"))
             return
         size = {
-            "Название": 35,
-            "Заголовок": 21,
-            "Подзаголовок": 16,
-            "Обычный текст": 12,
-            "Подпись": 10,
+            tr_text("Название"): 35,
+            tr_text("Заголовок"): 21,
+            tr_text("Подзаголовок"): 16,
+            tr_text("Обычный текст"): 12,
+            tr_text("Подпись"): 10,
         }[name]
         fmt = QTextCharFormat()
         fmt.setFontFamilies(["PT Serif"] if size >= 16 else ["Inter"])
@@ -245,7 +260,7 @@ class Workspace:
             self.narrow = False
             self.collapsed = False
             self.save_button.setText(
-                "" if event.size().width() < 1095 else " Сохранить"
+                "" if event.size().width() < 1095 else tr_text(" Сохранить")
             )
             self.save_button.setFixedWidth(34 if event.size().width() < 1095 else 124)
             return
@@ -263,7 +278,7 @@ class Workspace:
             self.toggle()
             self.collapsed = False
         self.narrow = small
-        self.save_button.setText("" if small else " Сохранить")
+        self.save_button.setText("" if small else tr_text(" Сохранить"))
         self.save_button.setFixedWidth(34 if small else 124)
         self.badge.setVisible(
             not small
