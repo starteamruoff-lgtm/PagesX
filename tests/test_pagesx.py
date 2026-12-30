@@ -179,6 +179,10 @@ class PagesXTests(unittest.TestCase):
 
     def test_read_and_navigate(self):
         w = self.w
+        # Offscreen Qt defaults to an 800px screen, where the outline starts collapsed.
+        w.resize(1240, 880)
+        app.processEvents()
+        self.assertTrue(w.side.isVisible())
         self.assertEqual(w.toc.count(), 4)
         self.assertEqual(w.toc.currentRow(), 0)
         w.jump(w.toc.item(3))
@@ -198,6 +202,17 @@ class PagesXTests(unittest.TestCase):
         w.paper.insertPlainText("Section")
         w.paragraph(w.kind.itemText(2))
         self.assertIn("Section", w.toc.item(0).text())
+
+    def test_reading_preserves_collapsed_sidebar(self):
+        w = self.w
+        w.resize(820, 625)
+        app.processEvents()
+        self.assertTrue(w.side.isHidden())
+        w.read_view()
+        self.assertTrue(w.paper.isReadOnly() and w.toolbar.isHidden())
+        w.escape_view()
+        self.assertTrue(w.side.isHidden())
+        self.assertFalse(w.paper.isReadOnly() or w.toolbar.isHidden())
 
     def test_new(self):
         self.w.open(None)
