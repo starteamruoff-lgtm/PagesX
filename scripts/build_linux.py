@@ -4,7 +4,7 @@
 from pathlib import Path
 import argparse, io, tarfile, zipfile, hashlib, subprocess, shutil, tempfile
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_SHA = "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad"
 
 
@@ -43,35 +43,26 @@ def make_tar(path, python, wheels):
                         data,
                         0o755 if data.startswith(b"\x7fELF") else 0o644,
                     )
-        for key in [
-            "AppRun",
-            "PagesX.desktop",
-            "pagesx.py",
-            "theme.py",
-            "workspace.py",
-            "home.py",
-            "visual.py",
-            "aurora.png",
-            "glass.py",
-            "design.py",
-            "document.py",
-            "engine.py",
-            "ui.py",
-            "Iceland.pages",
-            "icon.png",
-            "README.md",
-            "requirements.txt",
-        ]:
-            data = (ROOT / key).read_bytes()
-            if key == "AppRun":
-                data = data.replace(b"\r\n", b"\n")
-            add(t, key, data, 0o755 if key == "AppRun" else 0o644)
-        for sub in ["licenses", "pages", "screenshots", "fonts"]:
-            for f in (ROOT / sub).rglob("*"):
-                if f.is_file() and "__pycache__" not in f.parts:
-                    add(t, f.relative_to(ROOT).as_posix(), f.read_bytes())
+        for name in ("AppRun", "PagesX.desktop"):
+            data = (
+                (ROOT / "packaging/linux" / name).read_bytes().replace(b"\r\n", b"\n")
+            )
+            add(t, name, data, 0o755 if name == "AppRun" else 0o644)
+        for sub in ("licenses", "docs", "src"):
+            for f in sorted((ROOT / sub).rglob("*")):
+                if (
+                    not f.is_file()
+                    or "__pycache__" in f.parts
+                    or f.name in {"coast.png", "icon.ico"}
+                ):
+                    continue
+                if f.name.endswith((".pyc", ".sqlite3")):
+                    continue
+                add(t, f.relative_to(ROOT).as_posix(), f.read_bytes())
+        for key in ["README.md", "requirements.txt"]:
+            add(t, key, (ROOT / key).read_bytes())
         for name in ["PagesX.png", ".DirIcon"]:
-            add(t, name, (ROOT / "icon.png").read_bytes())
+            add(t, name, (ROOT / "src/assets/icon.png").read_bytes())
 
 
 def combine(runtime, squash, out):
@@ -112,4 +103,4 @@ if __name__ == "__main__":
             ],
             check=True,
         )
-        combine(args.runtime, tmp / "fs", Path("PagesX-0.4.0-Linux-x86_64.AppImage"))
+        combine(args.runtime, tmp / "fs", Path("PagesX-1.0.0-Linux-x86_64.AppImage"))

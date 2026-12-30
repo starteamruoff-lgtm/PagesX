@@ -17,7 +17,9 @@ def draw_side(side):
     p.fillRect(rect, QColor("#101d32"))
     height = min(365, max(180, h - 500))
     if not hasattr(side, "landscape"):
-        side.landscape = QPixmap(str(Path(__file__).with_name("aurora.png")))
+        side.landscape = QPixmap(
+            str(Path(__file__).resolve().parent / "assets" / "aurora.png")
+        )
     im = side.landscape
     if not im.isNull():
         src_width = im.height() * w / height
@@ -74,6 +76,15 @@ def polish(dark, design):
     QListWidget#outline::item:hover{background:rgba(93,143,212,42)}
     QListWidget#outline::item:disabled{color:#adc0d6}
     QLabel#badge{padding:4px 8px;color:@muted;background:@badge;font-size:12px;border-radius:6px}
+    QDialog#versions {background:@base;color:@text}
+    QDialog#versions QCheckBox{color:@text;font-size:13px}
+    QDialog#versions QComboBox#versionsBox{color:@text;background:@badge;padding:6px 12px;border-radius:8px;font-weight:600}
+    QDialog#versions QPlainTextEdit {background:@badge;color:@text;padding:12px;border:none;border-radius:10px;font-size:14px}
+    QDialog#versions QListWidget{outline:none;border:none;background:transparent;color:@muted;font-size:13px}
+    QDialog#versions QListWidget::item{border-radius:8px;padding:11px 9px}
+    QDialog#versions QListWidget::item:hover{background:@badge;color:@text}
+    QDialog#versions QListWidget::item:selected{background:@accent;color:white}
+    QDialog#versions QPushButton:disabled{background:@badge;color:@muted}
     QLabel#name{color:@text;font-size:15px;font-weight:600}
     QLabel#small{font-size:12px}
     QComboBox{font-size:13px;background:transparent;border:0;padding:5px 8px;color:@text}

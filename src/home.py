@@ -73,6 +73,16 @@ class Home(QWidget):
             b.setFixedHeight(38)
             links.addWidget(b)
         center(row)
+        self.history = button(
+            "clock",
+            "  История изменений",
+            reader.versions,
+            "История изменений   Ctrl+Alt+H",
+            "link",
+        )
+        self.history.setFixedHeight(38)
+        self.history.setFocusPolicy(Qt.StrongFocus)
+        center(self.history)
         layout.addStretch(5)
         center(label("Файлы остаются на вашем устройстве", "small"))
 

@@ -11,7 +11,12 @@ dist/
 .env.*
 *.pages
 !Iceland.pages
-!pages/data/default.pages
+!src/pages/data/default.pages
+*.sqlite*
+*.pfx
+*.key
+*.pem
+!docs/signing/*.pem
 .DS_Store
 Thumbs.db
 

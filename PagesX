@@ -1,5 +1,0 @@
-#!/bin/sh
-# PagesX source launcher for Linux
-set -eu
-cd -- "$(dirname -- "$0")"
-exec .venv/bin/python pagesx.py "$@"

@@ -1,7 +1,7 @@
 * text=auto
 *.py text eol=lf
-PagesX text eol=lf
+packaging/linux/PagesX text eol=lf
 *.pages binary
 *.png binary
 *.ico binary
-AppRun text eol=lf
+packaging/linux/AppRun text eol=lf

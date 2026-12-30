@@ -58,6 +58,10 @@ class Workspace:
 
         DEMO = ROOT / "Iceland.pages"
         menu = QMenu(self)
+        menu.addAction(
+            icon("folder"), "Открыть папку .pages    Ctrl+Alt+O", self.choose_package
+        )
+        menu.addAction(icon("clock"), "История изменений    Ctrl+Alt+H", self.versions)
         menu.addSection("Недавние документы")
         if not self.at_home:
             menu.addAction(icon("panel"), "На главную    Ctrl+Shift+H", self.show_home)
@@ -167,6 +171,8 @@ class Workspace:
         self.paper.textChanged.connect(lambda: self.outline_timer.start(240))
 
     def read_view(self):
+        if not self.finder.isHidden():
+            self.hide_find()
         if self.at_home:
             return
         if self.reading:
@@ -235,6 +241,7 @@ class Workspace:
             self.save_button.setFixedWidth(34 if event.size().width() < 1095 else 124)
             return
         small = event.size().width() < 1095
+        self.paper.setFixedWidth(min(802, event.size().width() - 60))
         if small and not self.side.isHidden() and not getattr(self, "narrow", False):
             self.toggle()
             self.collapsed = True

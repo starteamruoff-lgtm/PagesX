@@ -4,11 +4,16 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 from zipfile import ZipFile
 from io import BytesIO
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from docx import Document
 from pagesx import Reader, start, DEMO, Qt, QTextCursor
 from engine import Book
 
-app = start()
+from PySide6.QtWidgets import QApplication
+
+app = QApplication.instance() or start()
 
 
 class PagesXTests(unittest.TestCase):

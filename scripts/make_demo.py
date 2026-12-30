@@ -1,4 +1,10 @@
 # Python · make_demo.py · PagesX 0.4 · Python 3.12
+import sys, os
+from pathlib import Path
+
+src = Path(__file__).resolve().parents[1] / "src"
+sys.path.insert(0, str(src))
+os.chdir(src / "assets")
 from pages import Document
 from pages.text import utf16_length
 from pages.stylesheet import CharacterProperties, RGBColor

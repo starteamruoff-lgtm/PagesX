@@ -1,4 +1,4 @@
-PagesX 0.4.0 beta
+PagesX 1.0.0
 The open source components below retain their respective licenses.
 • python-pages, MIT, copyright (c) 2026 Yuki Tamura.
   https://github.com/isoparametric/python-pages/tree/21a19f4b9f3db9fcfa1d5443add84f13d0f13710
@@ -20,4 +20,4 @@ This application is independent of Apple Inc.
 
 AppImage type2-runtime: https://github.com/AppImage/type2-runtime
 
-Inter and PT Serif are distributed under SIL Open Font License 1.1. See fonts/inter-OFL.txt and fonts/ptserif-OFL.txt.
+Inter and PT Serif are distributed under SIL Open Font License 1.1. See src/assets/fonts/inter-OFL.txt and src/assets/fonts/ptserif-OFL.txt.

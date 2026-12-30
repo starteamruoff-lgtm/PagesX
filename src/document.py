@@ -167,7 +167,6 @@ class Paper(QTextEdit):
         self.scale = 1
         self.images = {}
         doc = self.document()
-        self.setFixedWidth(802)
         doc.setDocumentMargin(53)
         self.setPlainText(b.text)
         c = QTextCursor(doc)
@@ -181,6 +180,7 @@ class Paper(QTextEdit):
         f.setForeground(QColor(INK))
         c.setCharFormat(f)
         end = doc.characterCount() - 1
+        available_fonts = set(QFontDatabase.families())
         styles = b.styles
         for i, (start, size, bold, italic, under, color) in enumerate(styles):
             stop = styles[i + 1][0] if i + 1 < len(styles) else end
@@ -190,7 +190,9 @@ class Paper(QTextEdit):
             c.setPosition(stop, QTextCursor.KeepAnchor)
             fmt = QTextCharFormat()
             fmt.setFontPointSize(max(7, min(size or 12, 72)))
-            if (size or 12) >= 16 and bold:
+            if b.fonts.get(start) in available_fonts:
+                fmt.setFontFamilies([b.fonts[start]])
+            elif (size or 12) >= 16 and bold:
                 fmt.setFontFamilies(["PT Serif"])
             fmt.setFontWeight(QFont.Bold if bold else QFont.Normal)
             fmt.setFontItalic(bool(italic))
@@ -198,6 +200,49 @@ class Paper(QTextEdit):
             if color:
                 fmt.setForeground(QColor(color.red, color.green, color.blue))
             c.mergeCharFormat(fmt)
+        # A run at the end of a paragraph can reset style for future typing.
+        # Select the effective run at each block's start, not at its final cursor.
+        runs = iter(b.paragraphs)
+        following = next(runs, None)
+        active = None
+        for block in blocks(doc):
+            pos = block.position()
+            while following and following[0] <= pos:
+                active, following = following, next(runs, None)
+            if active is None:
+                continue
+            _, align, left, right, first, before, after, brk = active
+            c.setPosition(pos)
+            bf = c.blockFormat()
+            bf.setAlignment(
+                {
+                    0: Qt.AlignLeft,
+                    1: Qt.AlignRight,
+                    2: Qt.AlignHCenter,
+                    3: Qt.AlignJustify,
+                }.get(align, Qt.AlignLeft)
+            )
+            for val, setter in [
+                (left, bf.setLeftMargin),
+                (right, bf.setRightMargin),
+                (first, bf.setTextIndent),
+                (before, bf.setTopMargin),
+                (after, bf.setBottomMargin),
+            ]:
+                if val is not None:
+                    setter(max(0, min(250, val * 4 / 3)))
+            if brk:
+                bf.setPageBreakPolicy(QTextFormat.PageBreak_AlwaysBefore)
+            c.setBlockFormat(bf)
+        for start, stop, url in b.links:
+            if 0 <= start < stop <= end and url:
+                c.setPosition(start)
+                c.setPosition(stop, QTextCursor.KeepAnchor)
+                a = QTextCharFormat()
+                a.setAnchor(True)
+                a.setAnchorHref(url)
+                a.setToolTip(url)
+                c.mergeCharFormat(a)
         for i, m in enumerate(re.finditer(ANCHOR, b.text)):
             kind, val = b.objects[i] if i < len(b.objects) else ("other", None)
             if kind == "image":
@@ -303,10 +348,38 @@ class Paper(QTextEdit):
                     css += "font-style:italic;"
                 if fmt.fontUnderline():
                     css += "text-decoration:underline;"
-                parts.append(
+                content = (
                     '<span style="' + css + '">' + html.escape(frag.text()) + "</span>"
                 )
-            body.append("<div>" + ("".join(parts) or "<br>") + "</div>")
+                if (
+                    fmt.anchorHref()
+                    .lower()
+                    .startswith(("http://", "https://", "mailto:"))
+                ):
+                    content = (
+                        '<a href="'
+                        + html.escape(fmt.anchorHref(), quote=True)
+                        + '">'
+                        + content
+                        + "</a>"
+                    )
+                parts.append(content)
+            alignment = {
+                Qt.AlignRight: "right",
+                Qt.AlignHCenter: "center",
+                Qt.AlignJustify: "justify",
+            }.get(block.blockFormat().alignment(), "left")
+            page_break = (
+                "page-break-before:always;"
+                if block.blockFormat().pageBreakPolicy()
+                & QTextFormat.PageBreak_AlwaysBefore
+                else ""
+            )
+            body.append(
+                f'<div style="text-align:{alignment};{page_break}">'
+                + ("".join(parts) or "<br>")
+                + "</div>"
+            )
         return (
             '<!doctype html><html lang="ru"><meta charset="utf-8"><title>PagesX</title><style>body{max-width:740px;margin:5% auto;padding:0 5%;font:16px/1.5 system-ui,sans-serif;color:#233049}img{max-width:100%}div{white-space:pre-wrap;margin:10px 0}table{border-collapse:collapse}td{padding:8px}</style><body>'
             + "".join(body)
@@ -317,6 +390,18 @@ class Paper(QTextEdit):
         d = Document()
         for block in blocks(self.document()):
             p = d.add_paragraph()
+            from docx.enum.text import WD_ALIGN_PARAGRAPH as Align
+
+            p.alignment = {
+                Qt.AlignRight: Align.RIGHT,
+                Qt.AlignHCenter: Align.CENTER,
+                Qt.AlignJustify: Align.JUSTIFY,
+            }.get(block.blockFormat().alignment(), Align.LEFT)
+            if (
+                block.blockFormat().pageBreakPolicy()
+                & QTextFormat.PageBreak_AlwaysBefore
+            ):
+                p.paragraph_format.page_break_before = True
             for f in fragments(block):
                 a = f.charFormat()
                 if a.isImageFormat():
@@ -339,6 +424,7 @@ class Paper(QTextEdit):
                         )
                     continue
                 run = p.add_run(re.sub(r"[\x00-\x08\x0b-\x1f]", "", f.text()))
+                run.font.name = (a.fontFamilies() or [FAMILY])[0]
                 run.font.size = Pt(a.fontPointSize() or 12)
                 run.bold = a.fontWeight() >= 600
                 run.italic = a.fontItalic()

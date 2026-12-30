@@ -7,7 +7,7 @@ from pathlib import Path
 
 from glass import Canvas, Lens
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent / "assets"
 BLUE = "#226ff5"
 ICONS = {
     "settings": "M4 7H9M13 7H20M4 17H12M16 17H20 M13 7A2.5 2.5 0 1 1 8 7A2.5 2.5 0 1 1 13 7 M16 17A2.5 2.5 0 1 1 11 17A2.5 2.5 0 1 1 16 17",

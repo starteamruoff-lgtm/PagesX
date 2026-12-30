@@ -16,7 +16,12 @@ from pages.text import (
     utf16_length,
 )
 from pages.protobuf import Message
-from pages.stylesheet import CharacterProperties, RGBColor, character_style_properties
+from pages.stylesheet import (
+    CharacterProperties,
+    RGBColor,
+    character_style_properties,
+    paragraph_style_properties,
+)
 
 LIMIT = 192 * 1024**2
 ANCHOR = "\ufffc"
@@ -30,6 +35,28 @@ def plain(text):
         .replace("\u2029", "\n")
         .replace("\xa0", " ")
     )
+
+
+def read_source(path):
+    if path.is_file() and path.stat().st_size <= LIMIT:
+        return path.read_bytes()
+    if not path.is_dir() or path.suffix.lower() != ".pages":
+        raise ValueError("Нужен файл или папка .pages размером до 192 МиБ.")
+    buf = BytesIO()
+    total = 0
+    with ZipFile(buf, "w") as archive:
+        for i, item in enumerate(path.rglob("*"), 1):
+            if item.is_symlink() or item.is_junction():
+                raise ValueError("Ссылки внутри пакета не поддерживаются.")
+            if item.is_dir():
+                continue
+            if not item.is_file():
+                raise ValueError("Недопустимый элемент пакета.")
+            total += item.stat().st_size
+            if total > LIMIT or i > 6000:
+                raise ValueError("Слишком большой пакет Pages.")
+            archive.write(item, item.relative_to(path).as_posix())
+    return buf.getvalue()
 
 
 def checked(z, nested=False):
@@ -109,6 +136,8 @@ def cells(table, objects):
             )
         return "" if not item.cell_type else "…"
 
+    if store.rows * store.columns > 300000 or max(store.rows, store.columns) > 100000:
+        raise ValueError("Таблица слишком велика для просмотра")
     return [[cell(r, c) for c in range(store.columns)] for r in range(store.rows)]
 
 
@@ -124,16 +153,21 @@ class Book:
     styles: list = field(default_factory=list)
     native: bool = False
     source: bytes = b""
+    extras: list = field(default_factory=list)
+    paragraphs: list = field(default_factory=list)
+    fonts: dict = field(default_factory=dict)
+    links: list = field(default_factory=list)
+    pdf_preview: bytes = b""
 
-    def read(self):
+    def read(self, source=None):
         if not self.path:
             return self
         path = self.path
-        if not path.is_file() or path.stat().st_size > LIMIT:
-            raise ValueError("Нужен единый файл .pages размером до 192 МиБ.")
-        self.source = path.read_bytes()
+        self.source = source if source is not None else read_source(path)
         if path.suffix.lower() == ".txt":
-            self.text = self.source.decode("utf-8-sig").replace("\r\n", "\n")
+            self.text = plain(
+                self.source.decode("utf-8-sig").replace("\r\n", "\n")
+            ).replace(ANCHOR, "")
             return self
         try:
             z = ZipFile(BytesIO(self.source), metadata_encoding="utf-8")
@@ -144,7 +178,18 @@ class Book:
             files = z.namelist()
             for f in files:
                 name = posixpath.basename(f)
-                if f in ("preview.jpg", "preview.png", "QuickLook/Thumbnail.jpg"):
+                if f.lower() == "quicklook/preview.pdf" and z.read(f)[:5] == b"%PDF-":
+                    self.pdf_preview = z.read(f)
+                if f in ("preview.jpg", "preview.png") or (
+                    not self.preview
+                    and f
+                    in (
+                        "QuickLook/Thumbnail.jpg",
+                        "QuickLook/Thumbnail.png",
+                        "preview-web.jpg",
+                        "preview-micro.jpg",
+                    )
+                ):
                     self.preview = z.read(f)
                 if (
                     (f.startswith("Data/") or "/" not in f)
@@ -165,7 +210,7 @@ class Book:
                 None,
             )
             if xml:
-                self.text = xml_content(z.read(xml))
+                self.text = plain(xml_content(z.read(xml))).replace(ANCHOR, "")
                 self.note = "Pages ’09 · импорт текста"
                 return self
             if not any(f.endswith(("Document.iwa", "Index.zip")) for f in files):
@@ -181,7 +226,7 @@ class Book:
                 for o in package.object_messages()
                 if o.info.type_id == 2001
             ]
-            self.text = "\n".join(t for t in texts if t)
+            self.text = plain("\n".join(t for t in texts if t)).replace(ANCHOR, "")
             if not self.text and not self.preview:
                 raise ValueError("Текстовых блоков не найдено.")
             self.note = "Макет · импорт отдельных блоков"
@@ -189,12 +234,56 @@ class Book:
         self.native = True
         self.text = plain(d._text)
         objs = d._package.objects()
+        # Auxiliary text is kept separate so the main storage never gains a second copy.
+        seen = set()
+        try:
+            sections = d.sections
+        except (ValueError, KeyError, AttributeError, IndexError):
+            sections = []
+        for section in sections[:200]:
+            for attr, caption in (
+                ("header", "Верхний колонтитул"),
+                ("footer", "Нижний колонтитул"),
+                ("first_page_header", "Первая страница · верх"),
+                ("first_page_footer", "Первая страница · низ"),
+                ("even_page_header", "Чётные страницы · верх"),
+                ("even_page_footer", "Чётные страницы · низ"),
+            ):
+                try:
+                    value = getattr(section, attr).text.strip()
+                except (KeyError, ValueError, IndexError, AttributeError):
+                    continue
+                if value and value not in seen:
+                    seen.add(value)
+                    self.extras.append((caption, value))
+        try:
+            for comment in d.comments:
+                self.extras.append(("Комментарий · " + comment.author, comment.text))
+        except (AttributeError, ValueError, KeyError, IndexError, TypeError):
+            pass
+        try:
+            for link in d.hyperlinks:
+                self.links.append((link._start_utf16, link._end_utf16, link.url))
+                self.extras.append(("Ссылка · " + link.text, link.url))
+        except (AttributeError, ValueError, KeyError, IndexError, TypeError):
+            pass
+        for o in objs.values():
+            if o.info.type_id != 2001 or o is d._storage:
+                continue
+            kind = o.message.one(1)
+            if kind is not None and kind.value in (0, 5):
+                continue
+            value = plain(d._package.text(o)).strip()
+            if value and value not in seen and value != self.text.strip():
+                self.extras.append(("Фрагмент исходного документа", value))
+                seen.add(value)
         try:
             for t in d.tables:
                 matrix = cells(t, objs)
                 self.tables.append(matrix)
         except Exception:
             self.note = "Часть таблиц не прочитана"
+        linked = {}
         try:
             img = iter(d.inline_shapes)
             table_index = 0
@@ -226,6 +315,19 @@ class Book:
             for offset, changes in sorted(attrs.items()):
                 if "p" in changes:
                     base = character_style_properties(objs.get(changes["p"]))
+                    props = paragraph_style_properties(objs.get(changes["p"]))
+                    self.paragraphs.append(
+                        (
+                            offset,
+                            props.alignment,
+                            props.left_indent,
+                            props.right_indent,
+                            props.first_line_indent,
+                            props.space_before,
+                            props.space_after,
+                            props.page_break_before,
+                        )
+                    )
                 if "c" in changes:
                     override = character_style_properties(objs.get(changes["c"]))
 
@@ -233,6 +335,8 @@ class Book:
                     v = getattr(override, key)
                     return getattr(base, key) if v is None else v
 
+                if prop("font_name"):
+                    self.fonts[offset] = prop("font_name")
                 self.styles.append(
                     (
                         offset,
@@ -248,6 +352,8 @@ class Book:
         return self
 
     def write(self, text, formats, previews):
+        if self.native and self.text == text and not formats:
+            return self.source
         d = Document(BytesIO(self.source)) if self.native else Document()
         if self.native and self.text.count(ANCHOR) != text.count(ANCHOR):
             raise ValueError(
@@ -310,4 +416,11 @@ class Book:
         verify = Document(BytesIO(result))
         if plain(verify._text) != text:
             raise ValueError("Копия не прошла проверку текста.")
+        if self.native:
+            with ZipFile(BytesIO(self.source)) as src, ZipFile(BytesIO(result)) as dst:
+                if dst.testzip() is not None:
+                    raise ValueError("Не удалось проверить пакет Pages.")
+                for name in src.namelist():
+                    if name.startswith("Data/") and src.read(name) != dst.read(name):
+                        raise ValueError("Вложение изменилось при сохранении.")
         return result

@@ -4,4 +4,4 @@ set -eu
 base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 unset PYTHONHOME PYTHONPATH QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH
 export LD_LIBRARY_PATH="$base/usr/lib:$base/python/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$base/python/bin/python3.12" -E -s -B "$base/pagesx.py" "$@"
+exec "$base/python/bin/python3.12" -E -s -B "$base/src/pagesx.py" "$@"

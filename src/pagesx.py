@@ -24,8 +24,11 @@ from design import Layouts, DEFAULT, STYLES, Preferences
 from workspace import Workspace
 
 
-class Reader(Workspace, Layouts, Appearance, QMainWindow):
-    def __init__(self, path=None, testing=False):
+from recovery import Recovery, Versions, History, rebuild
+
+
+class Reader(Recovery, Workspace, Layouts, Appearance, QMainWindow):
+    def __init__(self, path=None, testing=False, history_path=None):
         super().__init__()
         from document import Paper
 
@@ -264,11 +267,20 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
         self.finder, fl = box(False, (18, 6, 18, 6), 4)
         fl.addStretch()
         self.query = QLineEdit()
-        self.query.setFixedWidth(260)
+        self.query.setFixedWidth(205)
         self.query.setPlaceholderText("Найти в документе")
         self.query.returnPressed.connect(self.next_match)
         self.query.textChanged.connect(lambda _: self.query.setStyleSheet(""))
         fl.addWidget(self.query)
+        self.replacement = QLineEdit()
+        self.replacement.setFixedWidth(165)
+        self.replacement.setPlaceholderText("Заменить на")
+        fl.addWidget(self.replacement)
+        self.replace_button = button(
+            "", "Заменить", self.replace_one, "Заменить и найти далее", "soft"
+        )
+        fl.addWidget(self.replace_button)
+        self.replacement.returnPressed.connect(self.replace_one)
         for key, cb, tip in [
             ("up", lambda: self.next_match(True), "Назад"),
             ("down", self.next_match, "Вперёд"),
@@ -291,6 +303,15 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
         fl.addStretch()
         self.status = label("", "small")
         fl.addWidget(self.status)
+        fl.addWidget(
+            button(
+                "clock",
+                " История",
+                self.versions,
+                "История изменений   Ctrl+Alt+H",
+                "link",
+            )
+        )
         fl.addWidget(self.shield)
         fl.addWidget(label("Локальный режим", "small"))
         fl.addWidget(button("info", "", self.info, "О PagesX"))
@@ -303,6 +324,7 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
         self.home = Home(self, DEMO)
         self.stack.addWidget(self.home)
         self.setup_workspace()
+        self.setup_history(history_path)
         self.home_key = QShortcut(
             QKeySequence("Ctrl+Shift+H"), self, activated=self.show_home
         )
@@ -315,9 +337,12 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
         for keys, cb in [
             ("Ctrl+N", lambda: self.open(None)),
             ("Ctrl+O", self.choose),
+            ("Ctrl+Alt+O", self.choose_package),
             ("Ctrl+S", lambda: self.save("pages")),
             ("Ctrl+Shift+S", self.menu),
             ("Ctrl+F", self.find),
+            ("Ctrl+H", self.replace_mode),
+            ("F3", self.next_match),
             ("Ctrl+\\", self.toggle),
             ("Escape", self.escape_view),
             ("Ctrl+B", lambda: self.format("b")),
@@ -352,6 +377,7 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
         self.home_settings.show()
         self.home.recent.setVisible(bool(self.recent))
         self.setWindowTitle("PagesX")
+        self.update_recovery()
         self.home.open_file.setFocus()
 
     def leave_home(self):
@@ -391,8 +417,8 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
     def info(self):
         QMessageBox.information(
             self,
-            "PagesX 0.4.0",
-            "PagesX   •   0.4.0 beta\n\nДокументы обрабатываются на этом компьютере. Перетащите файл .pages в окно или нажмите Ctrl+O.\n\nCtrl+S сохраняет отдельную копию. Сложная вёрстка, формулы и шрифты могут отличаться. «Оригинал» показывает встроенную миниатюру, если она есть.\n\nPySide6 / Qt 6.8.3 (LGPLv3), python-pages (MIT, Yuki Tamura), python-docx. Лицензии включены в комплект.",
+            "PagesX 1.0.0",
+            "PagesX   •   1.0.0\n\nДокументы обрабатываются на этом компьютере. Перетащите файл .pages в окно или нажмите Ctrl+O.\n\nCtrl+S сохраняет отдельную копию. Сложная вёрстка, формулы и шрифты могут отличаться. «Оригинал» показывает встроенную миниатюру, если она есть.\n\nPySide6 / Qt 6.8.3 (LGPLv3), python-pages (MIT, Yuki Tamura), python-docx. Лицензии включены в комплект.",
         )
 
     def sync(self, fmt):
@@ -452,6 +478,8 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
             return
         self.select(0)
         self.finder.show()
+        self.replacement.setVisible(not self.reading)
+        self.replace_button.setVisible(not self.reading)
         self.query.setFocus()
         self.query.selectAll()
 
@@ -460,7 +488,30 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
         if self.stack.currentIndex() == 0:
             self.paper.setFocus()
 
+    def replace_mode(self):
+        if self.at_home or self.reading:
+            return
+        self.find()
+        self.replacement.setFocus()
+
+    def replace_one(self):
+        if self.at_home or self.reading:
+            return
+        selected = self.paper.textCursor()
+        if (
+            self.query.text()
+            and selected.selectedText().casefold() == self.query.text().casefold()
+            and ANCHOR not in selected.selectedText()
+        ):
+            selected.insertText(self.replacement.text().replace(ANCHOR, ""))
+            self.paper.setTextCursor(selected)
+        self.next_match()
+
     def next_match(self, back=False):
+        if self.at_home:
+            return
+        if self.finder.isHidden():
+            self.find()
         s = self.query.text()
         if not s:
             return
@@ -514,11 +565,12 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
                 max(180, self.width() - 610),
             )
         )
-        self.setWindowTitle(self.title + " — PagesX 0.4.0")
+        self.setWindowTitle(self.title + " — PagesX 1.0.0")
 
     def can_leave(self):
         if not self.paper.document().isModified():
             return True
+        self.checkpoint()
         m = QMessageBox(self)
         m.setWindowTitle("PagesX")
         m.setText("Сохранить изменения в отдельной копии?")
@@ -531,6 +583,14 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
         return m.clickedButton() == discard or (
             m.clickedButton() == save and self.save("pages")
         )
+
+    def choose_package(self):
+        path = QFileDialog.getExistingDirectory(self, "Выберите папку .pages")
+        if path:
+            if Path(path).suffix.lower() != ".pages":
+                self.error(ValueError("Выберите пакет с расширением .pages."))
+                return
+            self.open(Path(path))
 
     def choose(self):
         fn = QFileDialog.getOpenFileName(
@@ -550,15 +610,19 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
         m.setDetailedText(traceback.format_exc())
         m.exec()
 
-    def open(self, path):
+    def open(self, path, loaded=None, restore=None):
         if not self.can_leave():
             return False
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            b = Book(path).read()
+            b = loaded if loaded is not None else Book(path).read()
             if len(b.text) > 1500000:
                 raise ValueError("Документ превышает лимит в 1,5 млн знаков.")
+            self.switching = True
+            self.archive_session()
+            self.session = History.new()
             self.leave_home()
+            self.paper.setFixedWidth(min(802, self.width() - 60))
             self.title = (
                 "Исландия.pages"
                 if path == DEMO
@@ -569,11 +633,16 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
             if self.reading:
                 self.read_view()
             self.slide.stop()
-            self.paper.fill(b)
+            if restore:
+                state, self.title = restore
+                rebuild(self.paper, b, state)
+            else:
+                self.paper.fill(b)
             self.outline()
             self.badge.setVisible(path == DEMO and self.width() >= 1095)
             self.book = b
-            self.remember(path)
+            if not restore:
+                self.remember(path)
             self.refresh_history()
             self.mode.setText(
                 b.note
@@ -605,6 +674,7 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
             self.error(e)
             return False
         finally:
+            self.switching = False
             QApplication.restoreOverrideCursor()
 
     def select(self, i):
@@ -635,6 +705,30 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
                 pic.setPixmap(im.scaledToWidth(698, Qt.SmoothTransformation))
                 l.addWidget(pic)
                 shadow(pic)
+            if book.pdf_preview:
+
+                def extract_pdf():
+                    output = QFileDialog.getSaveFileName(
+                        self, "Сохранить оригинал PDF", "Preview.pdf", "PDF (*.pdf)"
+                    )[0]
+                    if output:
+                        try:
+                            self.write(Path(output), book.pdf_preview)
+                        except Exception as exc:
+                            self.error(exc)
+
+                l.addWidget(
+                    button(
+                        "export", " Сохранить встроенный PDF", extract_pdf, name="soft"
+                    )
+                )
+            if book.extras:
+                l.addWidget(label("Дополнительный текст оригинала", "heading"))
+                notes = QPlainTextEdit()
+                notes.setReadOnly(True)
+                notes.setFixedHeight(245)
+                notes.setPlainText("\n\n".join(k + "\n" + v for k, v in book.extras))
+                l.addWidget(notes)
         elif i == 2:
             if not book.media:
                 l.addWidget(label("В документе нет доступных изображений.", "hint"))
@@ -762,7 +856,15 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
     def write(self, path, data):
         if self.book.path and (
             path.resolve() == self.book.path.resolve()
-            or (path.exists() and path.samefile(self.book.path))
+            or (
+                self.book.path.is_dir()
+                and path.resolve().is_relative_to(self.book.path.resolve())
+            )
+            or (
+                path.exists()
+                and self.book.path.exists()
+                and path.samefile(self.book.path)
+            )
         ):
             raise ValueError(
                 "Выберите другое имя. Исходный документ защищён от перезаписи."
@@ -817,6 +919,8 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
             data = self.paper.export(kind)
             self.write(path, data)
             if kind == "pages":
+                self.checkpoint(False, "Копия сохранена")
+                self.archive_session()
                 self.paper.document().setModified(False)
                 self.status.setText("Копия сохранена")
             if kind == "pages":
@@ -839,6 +943,7 @@ class Reader(Workspace, Layouts, Appearance, QMainWindow):
 
     def closeEvent(self, e):
         if self.can_leave():
+            self.archive_session()
             e.accept()
         else:
             e.ignore()
@@ -885,11 +990,23 @@ if __name__ == "__main__":
         app.processEvents()
         win.grab().save(str(Path.cwd() / "start.png"))
         win.home.create.click()
+        win.paper.insertPlainText("PagesX · тест восстановления")
+        assert win.checkpoint()
+        key = win.session
+        entry = win.history.list(key)[0]
+        win.paper.document().setModified(False)
+        win.show_home()
+        assert win.restore_version(entry["id"])
+        assert win.paper.toPlainText() == "PagesX · тест восстановления"
+        win.paper.document().setModified(False)
+        win.show_home()
+        win.home.create.click()
         assert not win.at_home and not win.paper.toPlainText()
         win.show_home()
         win.home.demo.click()
         app.processEvents()
         assert win.book.path == DEMO
+        win.apply_preferences("windows", "light", False)
         win.paper.clearFocus()
         for style in STYLES:
             for mode in ("light", "dark"):
